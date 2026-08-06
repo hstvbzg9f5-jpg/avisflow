@@ -59,7 +59,7 @@ function AvisContent() {
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
       <section className="w-full max-w-lg rounded-3xl bg-white p-8 shadow-xl">
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-violet-700">
-          AvisFlow
+          Tayvia
         </p>
 
         <h1 className="mt-3 text-3xl font-bold text-slate-900">

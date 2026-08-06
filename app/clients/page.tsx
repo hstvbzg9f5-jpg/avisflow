@@ -219,7 +219,7 @@ form.reset();
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-lg">
               ★
             </span>
-            <span className="text-xl font-bold">AvisFlow</span>
+            <span className="text-xl font-bold">Tayvia</span>
           </a>
 
           <div className="text-sm text-slate-500">Studio Élégance</div>

@@ -6,7 +6,7 @@ const benefits = [
   },
   {
     number: "02",
-    title: "AvisFlow programme les demandes",
+    title: "Tayvia programme les demandes",
     text: "Chaque client reçoit un message une heure après son rendez-vous.",
   },
   {
@@ -33,7 +33,7 @@ export default function Home() {
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-xl text-white shadow-lg shadow-violet-200">
               ★
             </span>
-            <span className="text-xl font-bold tracking-tight">AvisFlow</span>
+            <span className="text-xl font-bold tracking-tight">Tayvia</span>
           </a>
 
           <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
@@ -262,7 +262,7 @@ export default function Home() {
             Faites de chaque client satisfait un ambassadeur.
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600">
-            Lancez votre espace AvisFlow et importez votre première journée de
+            Lancez votre espace Tayvia et importez votre première journée de
             rendez-vous.
           </p>
           <button className="mt-9 rounded-full bg-[#17152d] px-8 py-4 font-semibold text-white shadow-xl transition hover:-translate-y-1">
@@ -273,7 +273,7 @@ export default function Home() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <p>© 2026 AvisFlow</p>
+          <p>© 2026 Tayvia</p>
           <p>La réputation locale, sans travail supplémentaire.</p>
         </div>
       </footer>
