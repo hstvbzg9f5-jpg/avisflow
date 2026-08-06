@@ -235,7 +235,7 @@ export default function Home() {
           </p>
 
           <h2 className="mt-4 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
-            Votre réputation travaille pendant que vous travaillez.
+            Votre réputation progresse pendant que vous vous concentrez sur vos clients.
           </h2>
 
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
