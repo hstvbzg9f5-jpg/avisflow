@@ -235,7 +235,7 @@ export default function Home() {
           </p>
 
           <h2 className="mt-4 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
-            Votre réputation travaille pendant que vous coiffez.
+            Votre réputation travaille pendant que vous travaillez.
           </h2>
 
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
@@ -269,16 +269,15 @@ export default function Home() {
           <div className="grid items-center gap-14 lg:grid-cols-2">
             <div>
               <p className="text-sm font-bold uppercase tracking-[0.22em] text-violet-300">
-                Chaque salon est unique
+                À votre image
               </p>
 
               <h2 className="mt-5 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
-                Une expérience qui ressemble vraiment à votre salon.
+                Une expérience entièrement personnalisée.
               </h2>
 
               <p className="mt-6 max-w-xl text-lg leading-8 text-white/65">
-                Votre nom, vos couleurs et votre univers restent au premier
-                plan. Tayvia travaille discrètement en arrière-plan.
+                Votre identité, vos couleurs et votre univers restent au premier plan. Tayvia s'occupe du reste.
               </p>
 
               <div className="mt-9 grid gap-4 sm:grid-cols-2">
