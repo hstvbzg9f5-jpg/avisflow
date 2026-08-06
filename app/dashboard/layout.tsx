@@ -9,7 +9,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gray-100 flex">
       <aside className="w-72 bg-[#14142B] text-white p-6 flex flex-col">
-        <h1 className="text-3xl font-bold mb-10">AvisFlow</h1>
+        <h1 className="text-3xl font-bold mb-10">Tayvia</h1>
 
         <nav className="space-y-3">
           <Link href="/dashboard" className="block rounded-xl bg-violet-600 px-4 py-3">
