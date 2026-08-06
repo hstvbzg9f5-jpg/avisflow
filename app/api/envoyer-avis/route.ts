@@ -15,7 +15,7 @@ console.log("HTML :", `
 `);
 
   const { data, error } = await resend.emails.send({
-    from: "AvisFlow <onboarding@resend.dev>",
+    from: "Tayvia <onboarding@resend.dev>",
 
     // Mets ici l’adresse utilisée pour créer ton compte Resend
     to: email,
