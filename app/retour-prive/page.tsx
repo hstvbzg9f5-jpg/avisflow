@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/supabase/client";
 
-export default function RetourPrivePage() {
+function RetourPriveContent() {
   const searchParams = useSearchParams();
-const clientId = searchParams.get("id");
+  const clientId = searchParams.get("id");
+
   const [message, setMessage] = useState("");
   const [chargement, setChargement] = useState(false);
   const [confirmation, setConfirmation] = useState("");
@@ -16,10 +17,10 @@ const clientId = searchParams.get("id");
     setChargement(true);
     setConfirmation("");
 
-   const { error } = await supabase.from("retours_prives").insert({
-  client_id: clientId ? Number(clientId) : null,
-  message,
-});
+    const { error } = await supabase.from("retours_prives").insert({
+      client_id: clientId ? Number(clientId) : null,
+      message,
+    });
 
     setChargement(false);
 
@@ -79,5 +80,19 @@ const clientId = searchParams.get("id");
         )}
       </form>
     </main>
+  );
+}
+
+export default function RetourPrivePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center">
+          <p>Chargement...</p>
+        </main>
+      }
+    >
+      <RetourPriveContent />
+    </Suspense>
   );
 }
