@@ -4,8 +4,8 @@ import { Resend } from "resend";
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
- const { prenom, clientId } = await req.json();
-const lienAvis = `https://www.google.com`;
+const { prenom, clientId, email } = await req.json();
+const lienAvis = `https://avisflow-pi.vercel.app/avis?id=${clientId}`;
 console.log("Lien envoyé :", lienAvis);
 console.log("HTML :", `
   <h2>Bonjour ${prenom},</h2>
@@ -18,7 +18,7 @@ console.log("HTML :", `
     from: "AvisFlow <onboarding@resend.dev>",
 
     // Mets ici l’adresse utilisée pour créer ton compte Resend
-    to: "2taybarber@gmail.com",
+    to: email,
 
     subject: "Merci pour votre visite ⭐",
     html: `
