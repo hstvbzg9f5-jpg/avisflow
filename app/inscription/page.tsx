@@ -20,7 +20,7 @@ async function inscrireUtilisateur(event: FormEvent<HTMLFormElement>) {
     email,
     password: motDePasse,
     options: {
-      emailRedirectTo: "http://192.168.1.38:3000/dashboard",
+     emailRedirectTo: "https://avisflow-pi.vercel.app/dashboard",
     },
   });
 
