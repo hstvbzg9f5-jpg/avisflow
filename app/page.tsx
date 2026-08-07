@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 const benefits = [
@@ -32,7 +34,31 @@ const advantages = [
 ];
 
 const bars = [34, 52, 44, 70, 58, 86, 66, 98, 88, 112, 102, 124];
+async function ouvrirCheckout(plan: "starter" | "pro" | "premium") {
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ plan }),
+    });
 
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(data.error || "Une erreur est survenue.");
+      return;
+    }
+
+    if (data.url) {
+      window.location.href = data.url;
+    }
+  } catch (error) {
+    console.error("Erreur Checkout :", error);
+    alert("Impossible d'ouvrir le paiement.");
+  }
+}
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#fafaff] text-[#111127]">
