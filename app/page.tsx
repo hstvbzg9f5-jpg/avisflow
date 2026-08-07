@@ -404,7 +404,7 @@ export default function Home() {
         </p>
       </article>
 
-      <article className="relative flex flex-col rounded-[32px] border-2 border-violet-500 bg-[#17152d] transition-all duration-300 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-2xl">
+      <article className="relative flex flex-col rounded-[32px] border-2 border-violet-500 bg-[#17152d] p-8 transition-all duration-300 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-2xl">
         <span className="absolute right-6 top-6 rounded-full bg-violet-500 px-3 py-1 text-xs font-bold">
           LE PLUS POPULAIRE
         </span>
