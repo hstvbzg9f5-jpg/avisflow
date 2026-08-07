@@ -22,24 +22,30 @@ export async function POST(req: Request) {
 
     const priceId = prices[plan as keyof typeof prices];
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+   const session = await stripe.checkout.sessions.create({
+  mode: "subscription",
 
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
+  line_items: [
+    {
+      price: priceId,
+      quantity: 1,
+    },
+  ],
 
-      subscription_data: {
-        trial_period_days: 7,
-      },
+  metadata: {
+    plan: plan,
+  },
 
-      success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/#tarifs`,
-    });
+  subscription_data: {
+    trial_period_days: 7,
+    metadata: {
+      plan: plan,
+    },
+  },
 
+  success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?success=true`,
+  cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/#tarifs`,
+});
     return NextResponse.json({ url: session.url });
   } catch (error) {
     console.error("Erreur Stripe :", error);
