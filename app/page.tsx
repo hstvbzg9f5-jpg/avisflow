@@ -414,10 +414,11 @@ export default function Home() {
         </p>
 
         <div className="mt-5 flex items-end gap-2">
-          <span className="text-5xl font-extrabold tracking-tight">49 €</span>
-          <span className="pb-1 text-white/55">/ mois</span>
-        </div>
-
+  <span className="text-5xl font-extrabold tracking-tight text-white">
+    49 €
+  </span>
+  <span className="pb-1 text-white/55">/ mois</span>
+</div>
         <p className="mt-5 leading-7 text-white/65">
           Pour les établissements qui veulent accélérer leur réputation et
           profiter de toutes les fonctionnalités principales.
