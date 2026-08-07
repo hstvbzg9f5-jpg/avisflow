@@ -367,7 +367,9 @@ export default function Home() {
     </div>
 
     <div className="mt-14 grid gap-6 lg:grid-cols-3">
-      <article className="flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 shadow-sm">
+      <article
+  className="relative flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 transition-all duration-300 ease-out hover:-translate-y-3 hover:scale-[1.02] hover:shadow-2xl hover:border-violet-400"
+>
         <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
           Starter
         </p>
@@ -402,7 +404,7 @@ export default function Home() {
         </p>
       </article>
 
-      <article className="relative flex flex-col rounded-[32px] border-2 border-violet-500 bg-[#17152d] p-8 text-white shadow-[0_24px_70px_rgba(124,58,237,0.22)]">
+      <article className="relative flex flex-col rounded-[32px] border-2 border-violet-500 bg-[#17152d] transition-all duration-300 hover:-translate-y-3 hover:scale-[1.02] hover:shadow-2xl">
         <span className="absolute right-6 top-6 rounded-full bg-violet-500 px-3 py-1 text-xs font-bold">
           LE PLUS POPULAIRE
         </span>
@@ -442,7 +444,9 @@ export default function Home() {
         </p>
       </article>
 
-      <article className="flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 shadow-sm">
+       <article
+  className="relative flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 transition-all duration-300 ease-out hover:-translate-y-3 hover:scale-[1.02] hover:shadow-2xl hover:border-violet-400"
+>
         <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
           Premium
         </p>
