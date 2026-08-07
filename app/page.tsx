@@ -348,33 +348,138 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="tarifs" className="px-5 pb-24 sm:px-6 lg:px-10 lg:pb-32">
-        <div className="mx-auto max-w-4xl rounded-[42px] border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-fuchsia-50 px-7 py-16 text-center shadow-[0_24px_80px_rgba(124,58,237,0.12)] sm:px-14">
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-violet-600">
-            Prêt à commencer ?
-          </p>
+     <section id="tarifs" className="px-5 pb-24 sm:px-6 lg:px-10 lg:pb-32">
+  <div className="mx-auto max-w-7xl">
+    <div className="mx-auto max-w-3xl text-center">
+      <p className="text-sm font-bold uppercase tracking-[0.22em] text-violet-600">
+        Nos formules
+      </p>
 
-          <h2 className="mt-5 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
-            Faites de chaque client satisfait un ambassadeur.
-          </h2>
+      <h2 className="mt-5 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
+        Choisissez la formule adaptée à votre activité.
+      </h2>
 
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600">
-            Créez votre espace Tayvia et commencez à développer votre réputation
-            dès aujourd’hui.
-          </p>
+      <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-600">
+        7 jours gratuits pour découvrir Tayvia. Carte bancaire demandée,
+        aucune facturation aujourd&apos;hui et annulation possible avant la fin
+        de l&apos;essai.
+      </p>
+    </div>
 
-          <Link
-            href="/inscription"
-            className="mt-9 inline-block rounded-full bg-[#17152d] px-8 py-4 font-semibold text-white shadow-xl transition hover:-translate-y-1 hover:bg-[#25213f]"
-          >
-            Créer mon espace gratuitement
-          </Link>
+    <div className="mt-14 grid gap-6 lg:grid-cols-3">
+      <article className="flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 shadow-sm">
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
+          Starter
+        </p>
 
-          <p className="mt-4 text-sm text-slate-500">
-            Aucun engagement · Configuration rapide
-          </p>
+        <div className="mt-5 flex items-end gap-2">
+          <span className="text-5xl font-extrabold tracking-tight">29 €</span>
+          <span className="pb-1 text-slate-500">/ mois</span>
         </div>
-      </section>
+
+        <p className="mt-5 leading-7 text-slate-600">
+          Pour les indépendants et petites structures qui veulent automatiser
+          leurs demandes d&apos;avis.
+        </p>
+
+        <ul className="mt-8 space-y-4 text-sm text-slate-700">
+          <li>✓ Jusqu&apos;à 300 demandes par mois</li>
+          <li>✓ 1 établissement</li>
+          <li>✓ Demandes d&apos;avis automatisées</li>
+          <li>✓ Retours privés</li>
+          <li>✓ Tableau de bord</li>
+        </ul>
+
+        <button
+          onClick={() => ouvrirCheckout("starter")}
+          className="mt-10 w-full rounded-full border border-slate-300 px-6 py-4 font-semibold text-[#17152d] transition hover:border-violet-400 hover:bg-violet-50"
+        >
+          Essayer gratuitement
+        </button>
+
+        <p className="mt-3 text-center text-xs text-slate-400">
+          7 jours gratuits
+        </p>
+      </article>
+
+      <article className="relative flex flex-col rounded-[32px] border-2 border-violet-500 bg-[#17152d] p-8 text-white shadow-[0_24px_70px_rgba(124,58,237,0.22)]">
+        <span className="absolute right-6 top-6 rounded-full bg-violet-500 px-3 py-1 text-xs font-bold">
+          LE PLUS POPULAIRE
+        </span>
+
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-violet-300">
+          Pro
+        </p>
+
+        <div className="mt-5 flex items-end gap-2">
+          <span className="text-5xl font-extrabold tracking-tight">49 €</span>
+          <span className="pb-1 text-white/55">/ mois</span>
+        </div>
+
+        <p className="mt-5 leading-7 text-white/65">
+          Pour les établissements qui veulent accélérer leur réputation et
+          profiter de toutes les fonctionnalités principales.
+        </p>
+
+        <ul className="mt-8 space-y-4 text-sm text-white/85">
+          <li>✓ Jusqu&apos;à 1 500 demandes par mois</li>
+          <li>✓ 1 établissement</li>
+          <li>✓ Personnalisation complète</li>
+          <li>✓ Statistiques avancées</li>
+          <li>✓ Retours privés</li>
+          <li>✓ Support prioritaire</li>
+        </ul>
+
+        <button
+          onClick={() => ouvrirCheckout("pro")}
+          className="mt-10 w-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-6 py-4 font-semibold text-white shadow-xl transition hover:-translate-y-1"
+        >
+          Essayer Pro gratuitement
+        </button>
+
+        <p className="mt-3 text-center text-xs text-white/45">
+          7 jours gratuits
+        </p>
+      </article>
+
+      <article className="flex flex-col rounded-[32px] border border-slate-200 bg-white p-8 shadow-sm">
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">
+          Premium
+        </p>
+
+        <div className="mt-5 flex items-end gap-2">
+          <span className="text-5xl font-extrabold tracking-tight">79 €</span>
+          <span className="pb-1 text-slate-500">/ mois</span>
+        </div>
+
+        <p className="mt-5 leading-7 text-slate-600">
+          Pour les entreprises avec un volume important ou plusieurs
+          établissements.
+        </p>
+
+        <ul className="mt-8 space-y-4 text-sm text-slate-700">
+          <li>✓ Demandes illimitées</li>
+          <li>✓ Plusieurs établissements</li>
+          <li>✓ Membres d&apos;équipe</li>
+          <li>✓ Statistiques avancées</li>
+          <li>✓ Support prioritaire</li>
+          <li>✓ Accès anticipé aux nouveautés</li>
+        </ul>
+
+        <button
+          onClick={() => ouvrirCheckout("premium")}
+          className="mt-10 w-full rounded-full border border-slate-300 px-6 py-4 font-semibold text-[#17152d] transition hover:border-violet-400 hover:bg-violet-50"
+        >
+          Essayer gratuitement
+        </button>
+
+        <p className="mt-3 text-center text-xs text-slate-400">
+          7 jours gratuits
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-9 sm:flex-row sm:items-center sm:justify-between lg:px-10">
