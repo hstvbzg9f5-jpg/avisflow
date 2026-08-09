@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   }
 
   const limites: Record<string, number | null> = {
-    starter: 1,
+    starter: 50,
     pro: 500,
     premium: null,
   };
