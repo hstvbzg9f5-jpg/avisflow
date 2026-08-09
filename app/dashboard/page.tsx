@@ -102,6 +102,9 @@ const [listeRetoursPrives, setListeRetoursPrives] = useState<any[]>([]);
 const [lienGoogleAvis, setLienGoogleAvis] = useState("");
 const [nouveauLienGoogle, setNouveauLienGoogle] = useState("");
 const [messageLienGoogle, setMessageLienGoogle] = useState("");
+const [plan, setPlan] = useState<string | null>(null);
+const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
+const [trialEnd, setTrialEnd] = useState<string | null>(null);
 
 async function marquerCommeTraite(id: number) {
   await supabase
@@ -155,12 +158,16 @@ useEffect(() => {
    const { data, error } = await supabase
   .from("clients")
   .select("*");
-  const { data: entreprise } = await supabase
+ const { data: entreprise } = await supabase
   .from("entreprises")
-  .select("lien_google_avis")
+  .select("lien_google_avis, plan, subscription_status, trial_end")
+  .eq("user_id", user.id)
   .single();
 
 setLienGoogleAvis(entreprise?.lien_google_avis ?? "");
+setPlan(entreprise?.plan ?? null);
+setSubscriptionStatus(entreprise?.subscription_status ?? null);
+setTrialEnd(entreprise?.trial_end ?? null);
  const {
   data: retoursData,
   count: nombreRetours,
@@ -217,6 +224,19 @@ if (chargement) {
           <p className="mt-3 text-lg font-medium text-slate-700">
             Voici ce qui se passe aujourd’hui dans votre salon.
           </p>
+          {plan && (
+  <div className="mt-4 flex items-center gap-3">
+    <span className="rounded-full bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-700">
+      Plan {plan}
+    </span>
+
+    {subscriptionStatus === "trialing" && (
+      <span className="text-sm text-slate-500">
+        Essai gratuit actif
+      </span>
+    )}
+  </div>
+)}
         </div>
 
         <div className="flex items-center gap-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
