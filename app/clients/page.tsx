@@ -60,7 +60,10 @@ for (const clientImporte of clientsAImporter) {
   } else {
     await supabase
       .from("clients")
-      .insert(clientImporte);
+      .insert({
+  ...clientImporte,
+  entreprise_id: 1,
+});
   }
 }
   
@@ -159,8 +162,28 @@ async function supprimerClient(id: number) {
 }
   async function ajouterClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-const form = event.currentTarget;
-    const formulaire = new FormData(form);
+    const form = event.currentTarget;
+    const formulaire = new FormData(form) ;
+    const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+if (!user) {
+  alert("Utilisateur non connecté");
+  return;
+}
+
+const { data: entreprise, error: entrepriseError } = await supabase
+  .from("entreprises")
+  .select("id")
+  .eq("user_id", user.id)
+  .single();
+
+if (entrepriseError || !entreprise) {
+  alert("Entreprise introuvable");
+  return;
+}
+
 
     const nouveauClient: Client = {
       id: Date.now(),
@@ -195,6 +218,7 @@ if (clientEnModification) {
       email: nouveauClient.email,
       rendez_vous: nouveauClient.dateRendezVous || null,
       statut: "Nouveau",
+      entreprise_id: entreprise.id,
     }));
 }
 

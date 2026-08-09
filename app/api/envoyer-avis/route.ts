@@ -1,9 +1,124 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { createClient } from "@supabase/supabase-js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export async function POST(req: Request) {
+  const authHeader = req.headers.get("authorization");
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Utilisateur non authentifié.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const accessToken = authHeader.replace("Bearer ", "");
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabaseAdmin.auth.getUser(accessToken);
+
+  if (authError || !user) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Session utilisateur invalide.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const { data: entreprise, error: entrepriseError } = await supabaseAdmin
+    .from("entreprises")
+   .select("id, plan, subscription_status")
+    .eq("user_id", user.id)
+    .single();
+
+  if (entrepriseError || !entreprise) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Entreprise introuvable.",
+      },
+      { status: 404 }
+    );
+  }
+
+  if (
+    entreprise.subscription_status !== "trialing" &&
+    entreprise.subscription_status !== "active"
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Votre abonnement n'est pas actif.",
+      },
+      { status: 403 }
+    );
+  }
+
+  const limites: Record<string, number | null> = {
+    starter: 1,
+    pro: 500,
+    premium: null,
+  };
+
+  const limite = limites[entreprise.plan ?? ""];
+
+  if (limite === undefined) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Formule d'abonnement invalide.",
+      },
+      { status: 403 }
+    );
+  }
+
+  const debutMois = new Date();
+  debutMois.setDate(1);
+  debutMois.setHours(0, 0, 0, 0);
+
+  if (limite !== null) {
+    const { count, error: countError } = await supabaseAdmin
+      .from("clients")
+      .select("*", { count: "exact", head: true })
+     .eq("entreprise_id", entreprise.id)
+      .gte("created_at", debutMois.toISOString());
+
+    if (countError) {
+      console.error("Erreur comptage demandes :", countError);
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Impossible de vérifier votre quota.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if ((count ?? 0) >= limite) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Limite mensuelle atteinte (${limite} demandes).`,
+        },
+        { status: 403 }
+      );
+    }
+  }
+
   const { prenom, clientId, email, nomSalon } = await req.json();
 
   if (!email || !clientId) {
@@ -20,6 +135,7 @@ export async function POST(req: Request) {
 
   const lienAvis = `https://avisflow-pi.vercel.app/avis?id=${clientId}`;
   const lienRetourPrive = `https://avisflow-pi.vercel.app/retour-prive?id=${clientId}`;
+  
 
   const { data, error } = await resend.emails.send({
     from: `${salon} via Tayvia <onboarding@resend.dev>`,
