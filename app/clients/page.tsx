@@ -36,6 +36,25 @@ function lireFichierCSV(event: ChangeEvent<HTMLInputElement>) {
     skipEmptyLines: true,
     complete: async (resultat) => {
   const lignes = resultat.data as Record<string, string>[];
+  const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+if (!user) {
+  alert("Utilisateur non connecté");
+  return;
+}
+
+const { data: entreprise, error: entrepriseError } = await supabase
+  .from("entreprises")
+  .select("id")
+  .eq("user_id", user.id)
+  .single();
+
+if (entrepriseError || !entreprise) {
+  alert("Entreprise introuvable");
+  return;
+}
 
   const clientsAImporter = lignes.map((ligne) => ({
     prenom: ligne.prenom || "",
@@ -62,7 +81,7 @@ for (const clientImporte of clientsAImporter) {
       .from("clients")
       .insert({
   ...clientImporte,
-  entreprise_id: 1,
+  entreprise_id: entreprise.id,
 });
   }
 }
