@@ -377,6 +377,16 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
+  const { error: updateError } = await supabaseAdmin
+  .from("clients")
+  .update({
+    avis_envoye_at: new Date().toISOString(),
+  })
+  .eq("id", clientId);
+
+if (updateError) {
+  console.error("Erreur mise à jour avis_envoye_at :", updateError);
+}
 
   return NextResponse.json({
     success: true,
