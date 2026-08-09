@@ -123,7 +123,7 @@ const resultat = texte ? JSON.parse(texte) : {};
 
 if (!response.ok) {
   console.error(resultat);
-  alert("Erreur pendant l'appel de l'API.");
+  alert(resultat.message || "Erreur pendant l'appel de l'API.");
   return;
 }
   const { error } = await supabase
