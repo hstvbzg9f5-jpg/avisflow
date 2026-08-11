@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       .from("clients")
       .select("*", { count: "exact", head: true })
      .eq("entreprise_id", entreprise.id)
-      .gte("created_at", debutMois.toISOString());
+     .gte("avis_envoye_at", debutMois.toISOString());
 
     if (countError) {
       console.error("Erreur comptage demandes :", countError);
