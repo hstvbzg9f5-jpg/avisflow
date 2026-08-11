@@ -121,11 +121,21 @@ async function envoyerDemandeAvis(client: Client) {
     if (clientEnCoursEnvoi === client.id) return;
 
 setClientEnCoursEnvoi(client.id);
+const {
+  data: { session },
+} = await supabase.auth.getSession();
+
+if (!session) {
+  alert("Utilisateur non authentifié.");
+  setClientEnCoursEnvoi(null);
+  return;
+}
     const response = await fetch("/api/envoyer-avis", {
   method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
+ headers: {
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${session.access_token}`,
+},
   body: JSON.stringify({
     clientId: client.id,
     prenom: client.prenom,
