@@ -11,7 +11,6 @@ import {
   Compteur,
   TitreMots,
   useProgression,
-  useDefilement,
   useProgressionCollante,
   useVisible,
 } from "@/components/accueil/animations";
@@ -104,50 +103,70 @@ function Navigation() {
 }
 
 function Hero() {
-  const y = useDefilement();
-  // Le titre grossit, remonte et s'efface pendant les premiers 500 px de défilement
-  const t = Math.min(1, y / 750);
+  // Le haut de page reste épinglé pendant ~1,4 écran de défilement
+  const [ref, p] = useProgressionCollante<HTMLElement>();
+  const fondu = Math.min(1, Math.max(0, (p - 0.15) / 0.85)); // commence après un court temps de pause
+  const doux = fondu * fondu * (3 - 2 * fondu); // courbe adoucie
 
   return (
-    <section className="relative isolate mx-auto max-w-[1120px] px-6 pb-10 pt-20 text-center sm:pt-28">
-      <div aria-hidden="true" className="halo pointer-events-none absolute left-1/2 top-10 -z-10 h-[520px] w-[min(820px,100vw)] -translate-x-1/2 rounded-full" />
-      <div
-        style={{
-          transform: `translateY(${t * -60}px) scale(${1 + t * 0.12})`,
-          opacity: 1 - t * 0.9,
-          filter: `blur(${t * 6}px)`,
-        }}
-      >
-        <Apparition>
-          <p className="mb-5 text-[15px] font-semibold text-[#1F5C46]">Avis Google pour salons de beauté</p>
-        </Apparition>
-        <TitreMots
-          lignes={[
-            ["Chaque", "visite."],
-            ["Un", "avis", "de", "plus."],
-          ]}
-          className="mx-auto max-w-[900px] text-[52px] font-bold leading-[1.02] tracking-[-0.045em] text-[#1E2622] sm:text-[96px]"
+    <section ref={ref} className="relative h-[240vh]">
+      <div className="sticky top-0 isolate flex h-screen items-center justify-center overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="halo pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[520px] w-[min(820px,100vw)] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ opacity: 1 - doux * 0.6 }}
         />
-        <Apparition delai={850}>
-          <p className="mx-auto mt-7 max-w-[620px] text-lg leading-relaxed text-[#4A524C] sm:text-[21px]">
-            Tayvia envoie à vos clientes une demande d’avis à votre nom, et garde les critiques entre vous et elles.
-          </p>
-        </Apparition>
-        <Apparition delai={1050}>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/inscription"
-              className="bouton rounded-full bg-[#1F5C46] px-7 py-4 text-[17px] font-semibold text-white"
-            >
-              Essayer 7 jours gratuits
-            </Link>
-            <a href="#etapes" className="group rounded-full px-7 py-4 text-[17px] font-semibold text-[#1F5C46]">
-              Voir comment ça marche{" "}
-              <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">›</span>
-            </a>
+        <div
+          className="mx-auto max-w-[1120px] px-6 pt-10 text-center"
+          style={{
+            transform: `translateY(${doux * -80}px) scale(${1 + doux * 0.28})`,
+            opacity: 1 - doux,
+            filter: `blur(${doux * 10}px)`,
+            pointerEvents: doux > 0.6 ? "none" : "auto",
+          }}
+        >
+          <Apparition>
+            <p className="mb-5 text-[15px] font-semibold text-[#1F5C46]">Avis Google pour salons de beauté</p>
+          </Apparition>
+          <TitreMots
+            lignes={[
+              ["Chaque", "visite."],
+              ["Un", "avis", "de", "plus."],
+            ]}
+            className="mx-auto max-w-[900px] text-[52px] font-bold leading-[1.02] tracking-[-0.045em] text-[#1E2622] sm:text-[96px]"
+          />
+          <Apparition delai={850}>
+            <p className="mx-auto mt-7 max-w-[620px] text-lg leading-relaxed text-[#4A524C] sm:text-[21px]">
+              Tayvia envoie à vos clientes une demande d’avis à votre nom, et garde les critiques entre vous et elles.
+            </p>
+          </Apparition>
+          <Apparition delai={1050}>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/inscription"
+                className="bouton rounded-full bg-[#1F5C46] px-7 py-4 text-[17px] font-semibold text-white"
+              >
+                Essayer 7 jours gratuits
+              </Link>
+              <a href="#etapes" className="group rounded-full px-7 py-4 text-[17px] font-semibold text-[#1F5C46]">
+                Voir comment ça marche{" "}
+                <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">›</span>
+              </a>
+            </div>
+            <p className="mt-4 text-sm text-[#6B736D]">Sans carte bancaire · sans engagement</p>
+          </Apparition>
+        </div>
+
+        {/* Invitation à défiler, qui s'efface dès qu'on descend */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[#6B736D]"
+          style={{ opacity: Math.max(0, 1 - p * 6) }}
+        >
+          <div className="defiler h-10 w-6 rounded-full border-2 border-current">
+            <span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-current" />
           </div>
-          <p className="mt-4 text-sm text-[#6B736D]">Sans carte bancaire · sans engagement</p>
-        </Apparition>
+        </div>
       </div>
     </section>
   );

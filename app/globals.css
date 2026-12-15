@@ -116,6 +116,16 @@ body {
   50% { transform: translateY(-12px); }
 }
 
+/* Petite souris « faites défiler » */
+.defiler span {
+  animation: molette 1.8s ease-in-out infinite;
+}
+@keyframes molette {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(12px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
 /* Écrans de la scène « étapes » */
 .scene {
   position: absolute;
@@ -142,7 +152,8 @@ body {
   }
   .halo,
   .flottant,
-  .fichier {
+  .fichier,
+  .defiler span {
     animation: none !important;
   }
   .apparition,
