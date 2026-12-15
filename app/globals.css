@@ -53,10 +53,10 @@ body {
 
 .apparition {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(48px);
   transition:
-    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .apparition.est-visible {
   opacity: 1;
@@ -66,7 +66,7 @@ body {
 .mot {
   display: inline-block;
   transform: translateY(105%);
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mot.est-visible {
   transform: none;
@@ -121,8 +121,8 @@ body {
   position: absolute;
   inset: 0;
   transition:
-    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Le fichier qui tombe dans la zone d'import */

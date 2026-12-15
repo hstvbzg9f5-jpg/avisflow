@@ -19,6 +19,44 @@ function mouvementReduit() {
   );
 }
 
+
+/**
+ * Fait suivre une valeur en douceur : à chaque image, on parcourt une fraction du chemin
+ * restant. Même si l'on défile très vite, l'animation prend le temps d'arriver.
+ */
+function useLissage(douceur = 0.06) {
+  const [valeur, setValeur] = useState(0);
+  const cible = useRef(0);
+  const actuelle = useRef(0);
+  const frame = useRef(0);
+
+  const viser = (v: number, immediat = false) => {
+    cible.current = v;
+    if (immediat) {
+      actuelle.current = v;
+      setValeur(v);
+      return;
+    }
+    if (frame.current) return;
+    const pas = () => {
+      const ecart = cible.current - actuelle.current;
+      if (Math.abs(ecart) < 0.0005) {
+        actuelle.current = cible.current;
+        setValeur(cible.current);
+        frame.current = 0;
+        return;
+      }
+      actuelle.current += ecart * douceur;
+      setValeur(actuelle.current);
+      frame.current = requestAnimationFrame(pas);
+    };
+    frame.current = requestAnimationFrame(pas);
+  };
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  return [valeur, viser] as const;
+}
+
 /** Devient vrai une fois l'élément entré dans l'écran (une seule fois). */
 export function useVisible<T extends Element>(seuil = 0.2): [RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
@@ -53,36 +91,31 @@ export function useVisible<T extends Element>(seuil = 0.2): [RefObject<T | null>
  */
 export function useProgression<T extends HTMLElement>(fin = 0.25): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
-  const [p, setP] = useState(0);
+  const [p, viser] = useLissage(0.055);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (mouvementReduit()) {
-      const id = requestAnimationFrame(() => setP(1));
-      return () => cancelAnimationFrame(id);
+      viser(1, true);
+      return;
     }
-    let frame = 0;
+    let premier = true;
     const calculer = () => {
-      frame = 0;
       const r = el.getBoundingClientRect();
       const h = window.innerHeight || 1;
-      const debut = h;
-      const arrivee = h * fin;
-      const valeur = (debut - r.top) / (debut - arrivee);
-      setP(Math.min(1, Math.max(0, valeur)));
-    };
-    const surDefilement = () => {
-      if (!frame) frame = requestAnimationFrame(calculer);
+      const valeur = (h - r.top) / (h - h * fin);
+      viser(Math.min(1, Math.max(0, valeur)), premier);
+      premier = false;
     };
     calculer();
-    window.addEventListener("scroll", surDefilement, { passive: true });
-    window.addEventListener("resize", surDefilement);
+    window.addEventListener("scroll", calculer, { passive: true });
+    window.addEventListener("resize", calculer);
     return () => {
-      window.removeEventListener("scroll", surDefilement);
-      window.removeEventListener("resize", surDefilement);
-      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", calculer);
+      window.removeEventListener("resize", calculer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fin]);
 
   return [ref, p];
@@ -91,34 +124,31 @@ export function useProgression<T extends HTMLElement>(fin = 0.25): [RefObject<T 
 /** Progression (0 → 1) du défilement à l'intérieur d'une section haute qui contient un bloc collant. */
 export function useProgressionCollante<T extends HTMLElement>(): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
-  const [p, setP] = useState(0);
+  const [p, viser] = useLissage(0.06);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (mouvementReduit()) {
-      const id = requestAnimationFrame(() => setP(1));
-      return () => cancelAnimationFrame(id);
+      viser(1, true);
+      return;
     }
-    let frame = 0;
+    let premier = true;
     const calculer = () => {
-      frame = 0;
       const r = el.getBoundingClientRect();
       const course = r.height - window.innerHeight;
       const valeur = course > 0 ? -r.top / course : 1;
-      setP(Math.min(1, Math.max(0, valeur)));
-    };
-    const surDefilement = () => {
-      if (!frame) frame = requestAnimationFrame(calculer);
+      viser(Math.min(1, Math.max(0, valeur)), premier);
+      premier = false;
     };
     calculer();
-    window.addEventListener("scroll", surDefilement, { passive: true });
-    window.addEventListener("resize", surDefilement);
+    window.addEventListener("scroll", calculer, { passive: true });
+    window.addEventListener("resize", calculer);
     return () => {
-      window.removeEventListener("scroll", surDefilement);
-      window.removeEventListener("resize", surDefilement);
-      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", calculer);
+      window.removeEventListener("resize", calculer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return [ref, p];
@@ -157,7 +187,7 @@ export function TitreMots({ lignes, className = "" }: { lignes: string[][]; clas
       {lignes.map((mots, i) => (
         <span key={i} className="block" aria-hidden="true">
           {mots.map((mot) => {
-            const delai = index++ * 90;
+            const delai = index++ * 140;
             return (
               <span key={`${i}-${mot}-${delai}`} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
                 <span
@@ -177,7 +207,7 @@ export function TitreMots({ lignes, className = "" }: { lignes: string[][]; clas
 }
 
 /** Nombre qui défile de 0 à sa valeur quand il devient visible. */
-export function Compteur({ valeur, duree = 1400 }: { valeur: number; duree?: number }) {
+export function Compteur({ valeur, duree = 2200 }: { valeur: number; duree?: number }) {
   const [ref, visible] = useVisible<HTMLSpanElement>(0.5);
   const [n, setN] = useState(0);
 
@@ -203,23 +233,18 @@ export function Compteur({ valeur, duree = 1400 }: { valeur: number; duree?: num
 
 /** Position de défilement de la page (en px), mise à jour à chaque image. */
 export function useDefilement(): number {
-  const [y, setY] = useState(0);
+  const [y, viser] = useLissage(0.07);
   useEffect(() => {
     if (mouvementReduit()) return;
-    let frame = 0;
+    let premier = true;
     const maj = () => {
-      frame = 0;
-      setY(window.scrollY);
+      viser(window.scrollY, premier);
+      premier = false;
     };
-    const surDefilement = () => {
-      if (!frame) frame = requestAnimationFrame(maj);
-    };
-    surDefilement();
-    window.addEventListener("scroll", surDefilement, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", surDefilement);
-      if (frame) cancelAnimationFrame(frame);
-    };
+    maj();
+    window.addEventListener("scroll", maj, { passive: true });
+    return () => window.removeEventListener("scroll", maj);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return y;
 }

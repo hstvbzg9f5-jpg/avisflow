@@ -106,7 +106,7 @@ function Navigation() {
 function Hero() {
   const y = useDefilement();
   // Le titre grossit, remonte et s'efface pendant les premiers 500 px de défilement
-  const t = Math.min(1, y / 500);
+  const t = Math.min(1, y / 750);
 
   return (
     <section className="relative isolate mx-auto max-w-[1120px] px-6 pb-10 pt-20 text-center sm:pt-28">
@@ -128,12 +128,12 @@ function Hero() {
           ]}
           className="mx-auto max-w-[900px] text-[52px] font-bold leading-[1.02] tracking-[-0.045em] text-[#1E2622] sm:text-[96px]"
         />
-        <Apparition delai={450}>
+        <Apparition delai={850}>
           <p className="mx-auto mt-7 max-w-[620px] text-lg leading-relaxed text-[#4A524C] sm:text-[21px]">
             Tayvia envoie à vos clientes une demande d’avis à votre nom, et garde les critiques entre vous et elles.
           </p>
         </Apparition>
-        <Apparition delai={600}>
+        <Apparition delai={1050}>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link
               href="/inscription"
@@ -155,7 +155,7 @@ function Hero() {
 
 /** L'aperçu produit part très incliné et se redresse pendant le défilement, comme sur apple.com. */
 function Apercu() {
-  const [ref, p] = useProgression<HTMLDivElement>(0.12);
+  const [ref, p] = useProgression<HTMLDivElement>(-0.1);
   const [refBarres, barresVisibles] = useVisible<HTMLDivElement>(0.4);
   const e = 1 - Math.pow(1 - p, 2); // ralentit en fin de course
   const inclinaison = (1 - e) * 48;
@@ -215,8 +215,8 @@ function Apercu() {
               {BARRES.map((h, i) => (
                 <div
                   key={i}
-                  className="flex-1 rounded-md bg-[#8FC4A6] transition-[height] duration-700 ease-out"
-                  style={{ height: barresVisibles ? `${h}%` : "4%", transitionDelay: `${i * 80}ms` }}
+                  className="flex-1 rounded-md bg-[#8FC4A6] transition-[height] duration-[1200ms] ease-out"
+                  style={{ height: barresVisibles ? `${h}%` : "4%", transitionDelay: `${i * 110}ms` }}
                 />
               ))}
             </div>
@@ -233,7 +233,7 @@ function Etapes() {
   const active = Math.min(ETAPES.length - 1, Math.floor(p * ETAPES.length));
 
   return (
-    <section id="etapes" ref={ref} className="relative h-[300vh] scroll-mt-0">
+    <section id="etapes" ref={ref} className="relative h-[460vh] scroll-mt-0">
       <div className="sticky top-0 flex h-screen items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-6 md:grid-cols-2">
           <div>
@@ -242,7 +242,7 @@ function Etapes() {
               {ETAPES.map((e, i) => (
                 <div
                   key={e.titre}
-                  className="absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  className="absolute inset-0 transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                   style={{
                     opacity: i === active ? 1 : 0,
                     transform: `translateY(${(i - active) * 40}px)`,
@@ -282,11 +282,11 @@ function Etapes() {
                 {["Camille", "Inès", "Sarah", "Maëva"].map((n, i) => (
                   <div
                     key={n}
-                    className="flex items-center justify-between rounded-2xl bg-[#434E48] px-5 py-4 text-[#FBFBF8] transition-all duration-700"
+                    className="flex items-center justify-between rounded-2xl bg-[#434E48] px-5 py-4 text-[#FBFBF8] transition-all duration-[900ms]"
                     style={{
                       transform: active === 1 ? "none" : "translateX(60px)",
                       opacity: active === 1 ? 1 : 0,
-                      transitionDelay: `${active === 1 ? i * 150 : 0}ms`,
+                      transitionDelay: `${active === 1 ? 200 + i * 260 : 0}ms`,
                     }}
                   >
                     <span>{n}</span>
@@ -303,8 +303,8 @@ function Etapes() {
                   {BARRES.map((h, i) => (
                     <div
                       key={i}
-                      className="flex-1 rounded-lg bg-[#1F5C46] transition-[height] duration-700 ease-out"
-                      style={{ height: active === 2 ? `${h}%` : "3%", transitionDelay: `${i * 60}ms` }}
+                      className="flex-1 rounded-lg bg-[#1F5C46] transition-[height] duration-[1200ms] ease-out"
+                      style={{ height: active === 2 ? `${h}%` : "3%", transitionDelay: `${200 + i * 100}ms` }}
                     />
                   ))}
                 </div>
@@ -320,10 +320,10 @@ function Etapes() {
 /** Bandeau collant : la phrase se colore mot par mot pendant le défilement. */
 function RetoursPrives() {
   const [ref, p] = useProgressionCollante<HTMLElement>();
-  const allumes = Math.round(p * 1.15 * PHRASE_PRIVEE.length);
+  const allumes = Math.round(p * 1.1 * PHRASE_PRIVEE.length);
 
   return (
-    <section ref={ref} className="relative h-[200vh] bg-[#36403B]">
+    <section ref={ref} className="relative h-[300vh] bg-[#36403B]">
       <div className="sticky top-0 flex h-screen items-center">
         <div className="mx-auto max-w-[1120px] px-6 text-center text-[#FBFBF8]">
           <h2 className="mx-auto max-w-[820px] text-[42px] font-bold leading-[1.02] tracking-[-0.045em] sm:text-[64px]">
@@ -335,7 +335,7 @@ function RetoursPrives() {
             {PHRASE_PRIVEE.map((mot, i) => (
               <span
                 key={i}
-                className="transition-colors duration-300"
+                className="transition-colors duration-700"
                 style={{ color: i < allumes ? "#FBFBF8" : "rgba(251,251,248,0.28)" }}
               >
                 {mot}{" "}
@@ -371,7 +371,7 @@ function Offres() {
           const plan = PLANS[cle];
           const vedette = cle === "pro";
           return (
-            <Apparition key={cle} delai={i * 120}>
+            <Apparition key={cle} delai={i * 200}>
               <Carte3D
                 className={`flex h-full flex-col rounded-[28px] p-8 shadow-[0_20px_40px_rgba(30,38,34,0.06)] sm:p-9 ${
                   vedette ? "bg-[#1F5C46] text-white" : "border border-[#E6E8E2] bg-white text-[#1E2622]"
