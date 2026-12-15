@@ -1,395 +1,179 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { createClient } from "@supabase/supabase-js";
+import {
+  entrepriseConnectee,
+  erreur,
+  supabaseAdmin,
+  urlSite,
+} from "@/lib/serveur";
+import { PLANS, abonnementActif, debutMoisParis, estPlan } from "@/lib/plans";
+import { emailAvisHtml, emailAvisTexte, sujetEmailAvis } from "@/lib/email-avis";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Délai minimum entre deux demandes au même client (évite les doublons et le spam)
+const DELAI_ENTRE_DEUX_DEMANDES_JOURS = 7;
+
+const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
-  const authHeader = req.headers.get("authorization");
+  const auth = await entrepriseConnectee(req);
+  if (!auth.ok) return auth.reponse;
+  const { entreprise } = auth;
+  const admin = supabaseAdmin();
 
-  if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Utilisateur non authentifié.",
-      },
-      { status: 401 }
+  // 1. Abonnement
+  if (!abonnementActif(entreprise.subscription_status)) {
+    return erreur(
+      "Votre abonnement n'est pas actif. Choisissez une formule dans Paramètres.",
+      402
+    );
+  }
+  if (!estPlan(entreprise.plan)) {
+    return erreur("Formule d'abonnement inconnue. Contactez le support.", 403);
+  }
+
+  // 2. Configuration du salon
+  if (!entreprise.lien_google_avis) {
+    return erreur(
+      "Ajoutez d'abord votre lien d'avis Google dans Paramètres.",
+      400
     );
   }
 
-  const accessToken = authHeader.replace("Bearer ", "");
+  // 3. Client : on le relit en base, filtré sur l'entreprise (on ne fait pas confiance au navigateur)
+  let corps: { clientId?: unknown };
+  try {
+    corps = await req.json();
+  } catch {
+    return erreur("Requête invalide.", 400);
+  }
+  const clientId = corps.clientId;
+  if (typeof clientId !== "number" && typeof clientId !== "string") {
+    return erreur("Client manquant.", 400);
+  }
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabaseAdmin.auth.getUser(accessToken);
+  const { data: client } = await admin
+    .from("clients")
+    .select("id, prenom, email, desabonne")
+    .eq("id", clientId)
+    .eq("entreprise_id", entreprise.id)
+    .maybeSingle();
 
-  if (authError || !user) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Session utilisateur invalide.",
-      },
-      { status: 401 }
+  if (!client) return erreur("Client introuvable.", 404);
+
+  const email = (client.email ?? "").trim().toLowerCase();
+  if (!EMAIL_VALIDE.test(email)) {
+    return erreur("Ce client n'a pas d'adresse e-mail valide.", 400);
+  }
+  if (client.desabonne) {
+    return erreur(
+      "Ce client a demandé à ne plus recevoir de messages.",
+      400
     );
   }
 
-  const { data: entreprise, error: entrepriseError } = await supabaseAdmin
-    .from("entreprises")
-   .select("id, plan, subscription_status")
-    .eq("user_id", user.id)
+  // 4. Pas de double envoi au même client
+  const depuis = new Date(
+    Date.now() - DELAI_ENTRE_DEUX_DEMANDES_JOURS * 24 * 3600 * 1000
+  ).toISOString();
+  const { count: recents } = await admin
+    .from("demandes_avis")
+    .select("id", { count: "exact", head: true })
+    .eq("entreprise_id", entreprise.id)
+    .eq("client_id", client.id)
+    .gte("envoye_at", depuis);
+
+  if ((recents ?? 0) > 0) {
+    return erreur(
+      `Une demande a déjà été envoyée à ce client il y a moins de ${DELAI_ENTRE_DEUX_DEMANDES_JOURS} jours.`,
+      409
+    );
+  }
+
+  // 5. Quota mensuel (chaque envoi = une ligne dans demandes_avis)
+  const quota = PLANS[entreprise.plan].quota;
+  if (quota !== null) {
+    const { count, error: erreurComptage } = await admin
+      .from("demandes_avis")
+      .select("id", { count: "exact", head: true })
+      .eq("entreprise_id", entreprise.id)
+      .gte("envoye_at", debutMoisParis());
+
+    if (erreurComptage) {
+      console.error("Comptage quota :", erreurComptage);
+      return erreur("Impossible de vérifier votre quota.", 500);
+    }
+    if ((count ?? 0) >= quota) {
+      return erreur(
+        `Quota du mois atteint (${quota} demandes). Passez à la formule supérieure dans Paramètres.`,
+        403
+      );
+    }
+  }
+
+  // 6. On réserve la demande AVANT l'envoi (l'identifiant sert de lien sécurisé)
+  const { data: demande, error: erreurDemande } = await admin
+    .from("demandes_avis")
+    .insert({ entreprise_id: entreprise.id, client_id: client.id, email })
+    .select("id")
     .single();
 
-  if (entrepriseError || !entreprise) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Entreprise introuvable.",
-      },
-      { status: 404 }
-    );
+  if (erreurDemande || !demande) {
+    console.error("Création demande :", erreurDemande);
+    return erreur("Impossible de préparer l'envoi.", 500);
   }
 
-  if (
-    entreprise.subscription_status !== "trialing" &&
-    entreprise.subscription_status !== "active"
-  ) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Votre abonnement n'est pas actif.",
-      },
-      { status: 403 }
-    );
-  }
-
-  const limites: Record<string, number | null> = {
-    starter: 50,
-    pro: 500,
-    premium: null,
+  const site = urlSite();
+  const salon = entreprise.nom?.trim() || "Votre salon";
+  const liens = {
+    lienAvis: `${site}/avis?d=${demande.id}`,
+    lienRetourPrive: `${site}/retour-prive?d=${demande.id}`,
+    lienDesabonnement: `${site}/desabonnement?d=${demande.id}`,
   };
 
-  const limite = limites[entreprise.plan ?? ""];
-
-  if (limite === undefined) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Formule d'abonnement invalide.",
-      },
-      { status: 403 }
-    );
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    await admin.from("demandes_avis").delete().eq("id", demande.id);
+    return erreur("Service e-mail non configuré.", 500);
   }
 
-  const debutMois = new Date();
-  debutMois.setDate(1);
-  debutMois.setHours(0, 0, 0, 0);
+  const expediteur =
+    process.env.EMAIL_FROM_ADDRESS || "onboarding@resend.dev";
+  const nomExpediteur = salon.replace(/["<>\r\n]/g, "").slice(0, 60);
 
-  if (limite !== null) {
-    const { count, error: countError } = await supabaseAdmin
-      .from("clients")
-      .select("*", { count: "exact", head: true })
-     .eq("entreprise_id", entreprise.id)
-     .gte("avis_envoye_at", debutMois.toISOString());
-
-    if (countError) {
-      console.error("Erreur comptage demandes :", countError);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Impossible de vérifier votre quota.",
-        },
-        { status: 500 }
-      );
-    }
-
-    if ((count ?? 0) >= limite) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Limite mensuelle atteinte (${limite} demandes).`,
-        },
-        { status: 403 }
-      );
-    }
-  }
-
-  const { prenom, clientId, email, nomSalon } = await req.json();
-
-  if (!email || !clientId) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "L’adresse e-mail et l’identifiant du client sont obligatoires.",
-      },
-      { status: 400 }
-    );
-  }
-
-  const salon = nomSalon || "Votre salon";
-
-  const lienAvis = `https://avisflow-pi.vercel.app/avis?id=${clientId}`;
-  const lienRetourPrive = `https://avisflow-pi.vercel.app/retour-prive?id=${clientId}`;
-  
-
-  const { data, error } = await resend.emails.send({
-    from: `${salon} via Tayvia <onboarding@resend.dev>`,
+  const { data: envoi, error: erreurEnvoi } = await new Resend(apiKey).emails.send({
+    from: `${nomExpediteur} via Tayvia <${expediteur}>`,
     to: email,
-    subject: `Merci pour votre visite chez ${salon} ⭐`,
-    html: `
-      <!doctype html>
-      <html lang="fr">
-        <head>
-          <meta charset="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>Merci pour votre visite</title>
-        </head>
-
-        <body
-          style="
-            margin: 0;
-            padding: 0;
-            background-color: #f5f3ff;
-            font-family: Arial, Helvetica, sans-serif;
-            color: #172033;
-          "
-        >
-          <table
-            role="presentation"
-            width="100%"
-            cellspacing="0"
-            cellpadding="0"
-            border="0"
-            style="background-color: #f5f3ff; padding: 32px 12px;"
-          >
-            <tr>
-              <td align="center">
-                <table
-                  role="presentation"
-                  width="100%"
-                  cellspacing="0"
-                  cellpadding="0"
-                  border="0"
-                  style="
-                    max-width: 600px;
-                    background-color: #ffffff;
-                    border-radius: 24px;
-                    overflow: hidden;
-                    box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
-                  "
-                >
-                  <tr>
-                    <td
-                      align="center"
-                      style="
-                        padding: 38px 32px 18px;
-                        font-size: 25px;
-                        font-weight: 800;
-                        color: #111827;
-                      "
-                    >
-                      ${salon}
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td style="padding: 10px 38px 38px;">
-                      <h1
-                        style="
-                          margin: 0 0 18px;
-                          font-size: 32px;
-                          line-height: 1.2;
-                          text-align: center;
-                          color: #111827;
-                        "
-                      >
-                        Merci pour votre visite${prenom ? `, ${prenom}` : ""} 👋
-                      </h1>
-
-                      <p
-                        style="
-                          margin: 0 0 16px;
-                          font-size: 17px;
-                          line-height: 1.7;
-                          text-align: center;
-                          color: #586174;
-                        "
-                      >
-                        Nous espérons que vous avez apprécié votre passage chez
-                        <strong>${salon}</strong>.
-                      </p>
-
-                      <p
-                        style="
-                          margin: 0 0 28px;
-                          font-size: 17px;
-                          line-height: 1.7;
-                          text-align: center;
-                          color: #586174;
-                        "
-                      >
-                        Votre avis aide notre équipe à progresser et permet à
-                        d’autres clients de nous faire confiance.
-                      </p>
-
-                      <div
-                        style="
-                          margin-bottom: 22px;
-                          text-align: center;
-                          font-size: 27px;
-                          letter-spacing: 4px;
-                        "
-                      >
-                        ⭐⭐⭐⭐⭐
-                      </div>
-
-                      <table
-                        role="presentation"
-                        width="100%"
-                        cellspacing="0"
-                        cellpadding="0"
-                        border="0"
-                      >
-                        <tr>
-                          <td align="center">
-                            <a
-                              href="${lienAvis}"
-                              style="
-                                display: inline-block;
-                                width: 84%;
-                                padding: 17px 20px;
-                                background-color: #6d28d9;
-                                border-radius: 14px;
-                                color: #ffffff;
-                                font-size: 17px;
-                                font-weight: 700;
-                                text-align: center;
-                                text-decoration: none;
-                              "
-                            >
-                              Laisser un avis
-                            </a>
-                          </td>
-                        </tr>
-                      </table>
-
-                      <div
-                        style="
-                          margin: 32px 0 22px;
-                          border-top: 1px solid #e5e7eb;
-                        "
-                      ></div>
-
-                      <p
-                        style="
-                          margin: 0 0 14px;
-                          font-size: 15px;
-                          line-height: 1.6;
-                          text-align: center;
-                          color: #6b7280;
-                        "
-                      >
-                        Une remarque ou quelque chose à nous signaler ?
-                      </p>
-
-                      <table
-                        role="presentation"
-                        width="100%"
-                        cellspacing="0"
-                        cellpadding="0"
-                        border="0"
-                      >
-                        <tr>
-                          <td align="center">
-                            <a
-                              href="${lienRetourPrive}"
-                              style="
-                                display: inline-block;
-                                width: 84%;
-                                padding: 15px 20px;
-                                background-color: #ffffff;
-                                border: 1px solid #d1d5db;
-                                border-radius: 14px;
-                                color: #374151;
-                                font-size: 15px;
-                                font-weight: 700;
-                                text-align: center;
-                                text-decoration: none;
-                              "
-                            >
-                              Envoyer un retour privé
-                            </a>
-                          </td>
-                        </tr>
-                      </table>
-
-                      <p
-                        style="
-                          margin: 32px 0 0;
-                          font-size: 16px;
-                          line-height: 1.7;
-                          text-align: center;
-                          color: #586174;
-                        "
-                      >
-                        Merci pour votre confiance.<br />
-                        <strong>L’équipe ${salon}</strong>
-                      </p>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td
-                      align="center"
-                      style="
-                        padding: 20px;
-                        background-color: #fafafa;
-                        border-top: 1px solid #eeeeee;
-                        font-size: 11px;
-                        color: #9ca3af;
-                      "
-                    >
-                      Message envoyé automatiquement · Propulsé par Tayvia
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
-      </html>
-    `,
+    replyTo: process.env.EMAIL_REPLY_TO || undefined,
+    subject: sujetEmailAvis(salon),
+    html: emailAvisHtml({ salon, prenom: client.prenom, ...liens }),
+    text: emailAvisTexte({ salon, prenom: client.prenom, ...liens }),
+    headers: {
+      "List-Unsubscribe": `<${liens.lienDesabonnement}>`,
+    },
   });
 
-  if (error) {
-    console.error("Erreur Resend :", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: error.message,
-      },
-      { status: 400 }
+  if (erreurEnvoi) {
+    // L'envoi a échoué : on libère le quota
+    await admin.from("demandes_avis").delete().eq("id", demande.id);
+    console.error("Resend :", erreurEnvoi);
+    return erreur(
+      `L'e-mail n'a pas pu être envoyé : ${erreurEnvoi.message}`,
+      502
     );
   }
-  const { error: updateError } = await supabaseAdmin
-  .from("clients")
-  .update({
-    avis_envoye_at: new Date().toISOString(),
-  })
-  .eq("id", clientId);
 
-if (updateError) {
-  console.error("Erreur mise à jour avis_envoye_at :", updateError);
-}
+  const maintenant = new Date().toISOString();
+  await Promise.all([
+    admin
+      .from("demandes_avis")
+      .update({ resend_id: envoi?.id ?? null })
+      .eq("id", demande.id),
+    admin
+      .from("clients")
+      .update({ statut: "Envoyé", avis_envoye_at: maintenant })
+      .eq("id", client.id)
+      .eq("entreprise_id", entreprise.id),
+  ]);
 
-  return NextResponse.json({
-    success: true,
-    id: data?.id,
-  });
+  return NextResponse.json({ success: true, message: "Demande envoyée." });
 }

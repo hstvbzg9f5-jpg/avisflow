@@ -1,58 +1,69 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-
-const prices = {
-  starter: process.env.STRIPE_STARTER_PRICE_ID!,
-  pro: process.env.STRIPE_PRO_PRICE_ID!,
-  premium: process.env.STRIPE_PREMIUM_PRICE_ID!,
-};
+import {
+  entrepriseConnectee,
+  erreur,
+  prixStripe,
+  stripe,
+  urlSite,
+} from "@/lib/serveur";
+import { JOURS_ESSAI, abonnementActif, estPlan } from "@/lib/plans";
 
 export async function POST(req: Request) {
+  const auth = await entrepriseConnectee(req);
+  if (!auth.ok) return auth.reponse;
+  const { entreprise, email, userId } = auth;
+
+  let plan: unknown;
   try {
-    const { plan } = await req.json();
+    ({ plan } = await req.json());
+  } catch {
+    return erreur("Requête invalide.", 400);
+  }
+  if (!estPlan(plan)) return erreur("Formule invalide.", 400);
 
-    if (!plan || !prices[plan as keyof typeof prices]) {
-      return NextResponse.json(
-        { error: "Formule invalide." },
-        { status: 400 }
-      );
-    }
-
-    const priceId = prices[plan as keyof typeof prices];
-
-   const session = await stripe.checkout.sessions.create({
-  mode: "subscription",
-
-  line_items: [
-    {
-      price: priceId,
-      quantity: 1,
-    },
-  ],
-
-  metadata: {
-    plan: plan,
-  },
-
-  subscription_data: {
-    trial_period_days: 7,
-    metadata: {
-      plan: plan,
-    },
-  },
-
-  success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?success=true`,
-  cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/#tarifs`,
-});
-    return NextResponse.json({ url: session.url });
-  } catch (error) {
-    console.error("Erreur Stripe :", error);
-
-    return NextResponse.json(
-      { error: "Impossible de créer la session Stripe." },
-      { status: 500 }
+  // Déjà abonné : on passe par le portail pour changer de formule (évite les doubles abonnements)
+  if (abonnementActif(entreprise.subscription_status) && entreprise.stripe_subscription_id) {
+    return erreur(
+      "Vous avez déjà un abonnement. Utilisez « Gérer mon abonnement » pour changer de formule.",
+      409
     );
+  }
+
+  try {
+    const site = urlSite();
+    // L'essai gratuit n'est offert qu'une fois par salon
+    const dejaEssaye = Boolean(entreprise.stripe_subscription_id || entreprise.trial_end);
+
+    const session = await stripe().checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price: prixStripe()[plan], quantity: 1 }],
+      client_reference_id: String(entreprise.id),
+      ...(entreprise.stripe_customer_id
+        ? { customer: entreprise.stripe_customer_id }
+        : { customer_email: email }),
+      metadata: { plan, entreprise_id: String(entreprise.id), user_id: userId },
+      subscription_data: {
+        ...(dejaEssaye
+          ? {}
+          : {
+              trial_period_days: JOURS_ESSAI,
+              // Sans carte : si aucun moyen de paiement n'est ajouté avant la fin de l'essai, l'abonnement s'arrête
+              trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } },
+            }),
+        metadata: { plan, entreprise_id: String(entreprise.id), user_id: userId },
+      },
+      // Essai sans carte bancaire (la carte est demandée seulement si l'essai est déjà utilisé)
+      payment_method_collection: dejaEssaye ? "always" : "if_required",
+      allow_promotion_codes: true,
+      billing_address_collection: "auto",
+      locale: "fr",
+      success_url: `${site}/dashboard?abonnement=ok`,
+      cancel_url: `${site}/parametres?abonnement=annule`,
+    });
+
+    return NextResponse.json({ success: true, url: session.url });
+  } catch (e) {
+    console.error("Erreur Stripe Checkout :", e);
+    return erreur("Impossible d'ouvrir le paiement. Réessayez.", 500);
   }
 }

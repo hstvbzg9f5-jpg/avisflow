@@ -1,121 +1,212 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { FormEvent, Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/supabase/client";
+import { ouvrirStripe } from "@/lib/api-client";
+import { estPlan } from "@/lib/plans";
+import { traduireErreurAuth } from "@/lib/erreurs-auth";
 
-export default function InscriptionPage() {
+function Inscription() {
   const router = useRouter();
+  const params = useSearchParams();
+  const planDemande = params.get("plan");
+  const suite = params.get("suite");
 
+  const [mode, setMode] = useState<"inscription" | "connexion">(
+    params.get("mode") === "connexion" || suite ? "connexion" : "inscription"
+  );
+  const [nomSalon, setNomSalon] = useState("");
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [chargement, setChargement] = useState(false);
-  const [message, setMessage] = useState("");
-async function inscrireUtilisateur(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  setChargement(true);
-  setMessage("");
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
 
-  const { error } = await supabase.auth.signUp({
-    email,
-    password: motDePasse,
-    options: {
-     emailRedirectTo: "https://avisflow-pi.vercel.app/dashboard",
-    },
-  });
-
-  setChargement(false);
-
-  if (error) {
-    setMessage(error.message);
-    return;
+  // Où aller une fois connecté : paiement si une formule a été choisie, sinon l'espace salon
+  async function apresConnexion() {
+    if (estPlan(planDemande)) {
+      const erreur = await ouvrirStripe("/api/checkout", { plan: planDemande });
+      if (!erreur) return;
+      router.replace("/parametres#abonnement");
+      return;
+    }
+    const destination = suite && suite.startsWith("/") && !suite.startsWith("//") ? suite : "/dashboard";
+    router.replace(destination);
   }
 
-  setMessage("Compte créé. Vérifie ton e-mail pour confirmer ton inscription.");
-}
- async function connecterUtilisateur() {
-  setChargement(true);
-  setMessage("");
+  // Déjà connecté
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) apresConnexion();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password: motDePasse,
-  });
+  async function soumettre(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setChargement(true);
+    setMessage(null);
 
-  if (error) {
-    setChargement(false);
-    setMessage(error.message);
-    return;
+    if (mode === "inscription") {
+      const retour = new URL("/inscription", window.location.origin);
+      retour.searchParams.set("mode", "connexion");
+      if (estPlan(planDemande)) retour.searchParams.set("plan", planDemande);
+
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: motDePasse,
+        options: {
+          emailRedirectTo: retour.toString(),
+          data: { nom_salon: nomSalon.trim() },
+        },
+      });
+      setChargement(false);
+
+      if (error) {
+        setMessage({ ok: false, texte: traduireErreurAuth(error.message) });
+        return;
+      }
+      // Confirmation d'e-mail désactivée dans Supabase : session immédiate
+      if (data.session) {
+        await apresConnexion();
+        return;
+      }
+      setMessage({
+        ok: true,
+        texte: "Compte créé ! Cliquez sur le lien reçu par e-mail pour l’activer, puis connectez-vous.",
+      });
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password: motDePasse,
+    });
+    if (error) {
+      setChargement(false);
+      setMessage({ ok: false, texte: traduireErreurAuth(error.message) });
+      return;
+    }
+    await apresConnexion();
   }
 
-  if (!data.session) {
-    setChargement(false);
-    setMessage("Connexion impossible : aucune session créée.");
-    return;
-  }
-
-  router.replace("/dashboard");
-  router.refresh();
-}
+  const inscription = mode === "inscription";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-      <form
-        onSubmit={inscrireUtilisateur}
-        className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl"
-      >
-        <h1 className="text-3xl font-bold text-slate-900">Créer un compte</h1>
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f7fb] px-5 py-10">
+      <div className="w-full max-w-md">
+        <Link href="/" className="mb-6 flex items-center justify-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white">
+            ★
+          </span>
+          <span className="text-2xl font-bold text-[#17152d]">Tayvia</span>
+        </Link>
 
-        <p className="mt-2 text-sm text-slate-500">
-          Commence à automatiser tes demandes d’avis.
-        </p>
+        <form onSubmit={soumettre} className="rounded-3xl bg-white p-8 shadow-xl shadow-violet-100">
+          <h1 className="text-2xl font-bold text-slate-900">
+            {inscription ? "Créer votre compte" : "Se connecter"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {inscription
+              ? "7 jours d’essai gratuit, sans engagement."
+              : "Accédez à l’espace de votre salon."}
+          </p>
 
-        <label className="mt-8 block text-sm font-medium text-slate-700">
-          Adresse e-mail
-        </label>
+          {inscription && (
+            <>
+              <label htmlFor="salon" className="mt-7 block text-sm font-medium text-slate-700">
+                Nom du salon
+              </label>
+              <input
+                id="salon"
+                value={nomSalon}
+                onChange={(e) => setNomSalon(e.target.value)}
+                required
+                maxLength={60}
+                autoComplete="organization"
+                placeholder="Ex. : Studio Élégance"
+                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-violet-500"
+              />
+            </>
+          )}
 
-        <input
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-          className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500"
-          placeholder="vous@entreprise.fr"
-        />
+          <label htmlFor="email" className="mt-5 block text-sm font-medium text-slate-700">
+            Adresse e-mail
+          </label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            placeholder="vous@salon.fr"
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-violet-500"
+          />
 
-        <label className="mt-5 block text-sm font-medium text-slate-700">
-          Mot de passe
-        </label>
+          <label htmlFor="mdp" className="mt-5 block text-sm font-medium text-slate-700">
+            Mot de passe
+          </label>
+          <input
+            id="mdp"
+            type="password"
+            value={motDePasse}
+            onChange={(e) => setMotDePasse(e.target.value)}
+            required
+            minLength={inscription ? 8 : 1}
+            autoComplete={inscription ? "new-password" : "current-password"}
+            placeholder={inscription ? "8 caractères minimum" : ""}
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-violet-500"
+          />
 
-        <input
-          type="password"
-          value={motDePasse}
-          onChange={(event) => setMotDePasse(event.target.value)}
-          required
-          minLength={6}
-          className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500"
-          placeholder="6 caractères minimum"
-        />
+          {!inscription && (
+            <Link href="/mot-de-passe" className="mt-2 inline-block text-sm text-violet-700 hover:underline">
+              Mot de passe oublié ?
+            </Link>
+          )}
 
-        <button
-          type="submit"
-          disabled={chargement}
-          className="mt-7 w-full rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {chargement ? "Création..." : "Créer mon compte"}
-        </button>
-<button
-  type="button"
-  onClick={connecterUtilisateur}
-  disabled={chargement}
-  className="mt-3 w-full rounded-xl border border-violet-600 px-4 py-3 font-semibold text-violet-700 disabled:opacity-50"
->
-  Se connecter
-</button>
-        {message && (
-          <p className="mt-4 text-sm text-slate-600">{message}</p>
-        )}
-      </form>
+          {message && (
+            <p
+              className={`mt-5 rounded-xl px-4 py-3 text-sm ${
+                message.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"
+              }`}
+            >
+              {message.texte}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={chargement}
+            className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {chargement ? "Un instant…" : inscription ? "Créer mon compte" : "Se connecter"}
+          </button>
+
+          <p className="mt-6 text-center text-sm text-slate-600">
+            {inscription ? "Déjà un compte ?" : "Pas encore de compte ?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(inscription ? "connexion" : "inscription");
+                setMessage(null);
+              }}
+              className="font-semibold text-violet-700 hover:underline"
+            >
+              {inscription ? "Se connecter" : "Créer un compte"}
+            </button>
+          </p>
+        </form>
+      </div>
     </main>
+  );
+}
+
+export default function InscriptionPage() {
+  return (
+    <Suspense fallback={null}>
+      <Inscription />
+    </Suspense>
   );
 }

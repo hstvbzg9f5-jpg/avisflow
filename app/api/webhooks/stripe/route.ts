@@ -1,185 +1,139 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
-import { createClient } from "@supabase/supabase-js";
+import type Stripe from "stripe";
+import { planDepuisPrix, stripe, supabaseAdmin } from "@/lib/serveur";
+import { estPlan } from "@/lib/plans";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+// Événements à cocher dans Stripe > Webhooks :
+// checkout.session.completed, customer.subscription.created,
+// customer.subscription.updated, customer.subscription.deleted
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+async function synchroniser(
+  subscription: Stripe.Subscription,
+  entrepriseIdForce?: string | null
+) {
+  const admin = supabaseAdmin();
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer.id;
 
-async function findUserIdByEmail(email: string) {
-  const { data, error } = await supabaseAdmin.auth.admin.listUsers({
-    page: 1,
-    perPage: 1000,
-  });
+  // 1. Retrouver l'entreprise
+  let entrepriseId: string | number | null =
+    entrepriseIdForce || subscription.metadata?.entreprise_id || null;
 
-  if (error) {
-    console.error("Erreur recherche utilisateur :", error);
-    return null;
+  if (!entrepriseId) {
+    const { data } = await admin
+      .from("entreprises")
+      .select("id")
+      .or(
+        `stripe_subscription_id.eq.${subscription.id},stripe_customer_id.eq.${customerId}`
+      )
+      .limit(1)
+      .maybeSingle();
+    entrepriseId = data?.id ?? null;
   }
 
-  const user = data.users.find(
-    (u) => u.email?.toLowerCase() === email.toLowerCase()
-  );
+  if (!entrepriseId) {
+    console.error("Webhook : entreprise introuvable pour l'abonnement", subscription.id);
+    return;
+  }
 
-  return user?.id ?? null;
+  const { data: entreprise } = await admin
+    .from("entreprises")
+    .select("id, stripe_subscription_id, subscription_status")
+    .eq("id", entrepriseId)
+    .maybeSingle();
+
+  if (!entreprise) {
+    console.error("Webhook : entreprise inexistante", entrepriseId);
+    return;
+  }
+
+  // 2. Ne pas laisser un ancien abonnement écraser le nouveau
+  const autreAbonnementActif =
+    entreprise.stripe_subscription_id &&
+    entreprise.stripe_subscription_id !== subscription.id &&
+    (entreprise.subscription_status === "active" ||
+      entreprise.subscription_status === "trialing");
+
+  if (autreAbonnementActif) {
+    console.warn("Webhook : événement ignoré (ancien abonnement)", subscription.id);
+    return;
+  }
+
+  // 3. Formule : d'après le prix réellement payé (fiable même après un changement dans le portail)
+  const priceId = subscription.items?.data?.[0]?.price?.id;
+  const planMeta = subscription.metadata?.plan;
+  const plan = planDepuisPrix(priceId) ?? (estPlan(planMeta) ? planMeta : null);
+
+  const { error } = await admin
+    .from("entreprises")
+    .update({
+      ...(plan ? { plan } : {}),
+      subscription_status: subscription.status,
+      stripe_customer_id: customerId,
+      stripe_subscription_id: subscription.id,
+      trial_end: subscription.trial_end
+        ? new Date(subscription.trial_end * 1000).toISOString()
+        : null,
+    })
+    .eq("id", entreprise.id);
+
+  if (error) throw error;
 }
 
 export async function POST(req: Request) {
-  const body = await req.text();
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const signature = req.headers.get("stripe-signature");
 
-  if (!signature) {
-    return NextResponse.json(
-      { error: "Signature Stripe manquante" },
-      { status: 400 }
-    );
+  if (!secret || !signature) {
+    return NextResponse.json({ error: "Signature manquante" }, { status: 400 });
   }
 
+  const body = await req.text();
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      signature,
-      process.env.STRIPE_WEBHOOK_SECRET!
-    );
-  } catch (error) {
-    console.error("Erreur webhook Stripe :", error);
-
-    return NextResponse.json(
-      { error: "Signature webhook invalide" },
-      { status: 400 }
-    );
+    event = stripe().webhooks.constructEvent(body, signature, secret);
+  } catch (e) {
+    console.error("Signature webhook invalide :", e);
+    return NextResponse.json({ error: "Signature invalide" }, { status: 400 });
   }
 
   try {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-
-        const email =
-          session.customer_details?.email ||
-          session.customer_email;
-
-        if (!email) {
-          console.error("Aucun email trouvé dans le Checkout");
-          break;
-        }
-
-        const userId = await findUserIdByEmail(email);
-
-        if (!userId) {
-          console.error("Utilisateur Supabase introuvable :", email);
-          break;
-        }
+        if (session.mode !== "subscription" || !session.subscription) break;
 
         const subscriptionId =
           typeof session.subscription === "string"
             ? session.subscription
-            : session.subscription?.id;
+            : session.subscription.id;
+        const subscription = await stripe().subscriptions.retrieve(subscriptionId);
 
-        if (!subscriptionId) {
-          console.error("Aucun abonnement Stripe trouvé");
-          break;
-        }
-
-        const subscription =
-          await stripe.subscriptions.retrieve(subscriptionId);
-
-        const customerId =
-          typeof subscription.customer === "string"
-            ? subscription.customer
-            : subscription.customer.id;
-
-        const plan =
-          session.metadata?.plan ||
-          subscription.metadata?.plan ||
-          null;
-
-        const trialEnd = subscription.trial_end
-          ? new Date(subscription.trial_end * 1000).toISOString()
-          : null;
-
-        const { error } = await supabaseAdmin
-          .from("entreprises")
-          .update({
-            plan,
-            subscription_status: subscription.status,
-            stripe_customer_id: customerId,
-            stripe_subscription_id: subscription.id,
-            trial_end: trialEnd,
-          })
-          .eq("user_id", userId);
-
-        if (error) {
-          console.error("Erreur mise à jour entreprise :", error);
-          throw error;
-        }
-
-        console.log("Entreprise mise à jour :", {
-          userId,
-          plan,
-          status: subscription.status,
-        });
-
+        await synchroniser(
+          subscription,
+          session.client_reference_id || session.metadata?.entreprise_id || null
+        );
         break;
       }
 
-      case "customer.subscription.updated": {
-        const subscription = event.data.object as Stripe.Subscription;
-
-        const trialEnd = subscription.trial_end
-          ? new Date(subscription.trial_end * 1000).toISOString()
-          : null;
-
-        const { error } = await supabaseAdmin
-          .from("entreprises")
-          .update({
-            subscription_status: subscription.status,
-            plan: subscription.metadata?.plan || undefined,
-            trial_end: trialEnd,
-          })
-          .eq("stripe_subscription_id", subscription.id);
-
-        if (error) throw error;
-
-        break;
-      }
-
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        const subscription = event.data.object as Stripe.Subscription;
-
-        const { error } = await supabaseAdmin
-          .from("entreprises")
-          .update({
-            subscription_status: "canceled",
-          })
-          .eq("stripe_subscription_id", subscription.id);
-
-        if (error) throw error;
-
+        await synchroniser(event.data.object as Stripe.Subscription);
         break;
       }
 
-      case "invoice.paid":
-        console.log("Facture payée");
-        break;
-
-      case "invoice.payment_failed":
-        console.log("Paiement échoué");
+      default:
         break;
     }
 
     return NextResponse.json({ received: true });
-  } catch (error) {
-    console.error("Erreur traitement webhook :", error);
-
-    return NextResponse.json(
-      { error: "Erreur traitement webhook" },
-      { status: 500 }
-    );
+  } catch (e) {
+    console.error("Erreur traitement webhook :", e);
+    // 500 => Stripe réessaiera automatiquement
+    return NextResponse.json({ error: "Erreur traitement" }, { status: 500 });
   }
 }

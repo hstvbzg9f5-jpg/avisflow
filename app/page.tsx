@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { supabase } from "@/supabase/client";
+import { ouvrirStripe } from "@/lib/api-client";
 
 const benefits = [
   {
@@ -10,8 +12,8 @@ const benefits = [
   },
   {
     number: "02",
-    title: "Programmez vos demandes",
-    text: "Chaque client reçoit une demande personnalisée au moment idéal après sa visite.",
+    title: "Envoyez en un clic",
+    text: "Chaque client reçoit une demande personnalisée aux couleurs de votre salon, juste après sa visite.",
   },
   {
     number: "03",
@@ -21,7 +23,7 @@ const benefits = [
 ];
 
 const stats = [
-  { value: "1 h", label: "après la visite" },
+  { value: "1 clic", label: "pour toute la journée" },
   { value: "30 sec", label: "pour importer une journée" },
   { value: "100 %", label: "aux couleurs du salon" },
 ];
@@ -35,30 +37,20 @@ const advantages = [
 
 const bars = [34, 52, 44, 70, 58, 86, 66, 98, 88, 112, 102, 124];
 async function ouvrirCheckout(plan: "starter" | "pro" | "premium") {
-  try {
-    const response = await fetch("/api/checkout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ plan }),
-    });
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      alert(data.error || "Une erreur est survenue.");
-      return;
-    }
-
-    if (data.url) {
-      window.location.href = data.url;
-    }
-  } catch (error) {
-    console.error("Erreur Checkout :", error);
-    alert("Impossible d'ouvrir le paiement.");
+  // Pas encore de compte : on le crée d'abord, le paiement s'ouvre ensuite automatiquement
+  if (!session) {
+    window.location.href = `/inscription?plan=${plan}`;
+    return;
   }
+
+  const erreur = await ouvrirStripe("/api/checkout", { plan });
+  if (erreur) window.location.href = "/parametres#abonnement";
 }
+
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#fafaff] text-[#111127]">
@@ -178,11 +170,11 @@ export default function Home() {
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-3xl bg-gradient-to-br from-violet-500 to-violet-700 p-5 shadow-lg shadow-violet-950/20">
                     <p className="text-sm text-violet-100">
-                      Demandes programmées
+                      Demandes envoyées
                     </p>
                     <p className="mt-4 text-4xl font-bold">42</p>
                     <p className="mt-2 text-sm text-violet-100">
-                      Prochain envoi dans 1 heure
+                      Envoyées en un clic après les rendez-vous
                     </p>
                   </div>
 
@@ -385,9 +377,9 @@ export default function Home() {
         </p>
 
         <ul className="mt-8 space-y-4 text-sm text-slate-700">
-          <li>✓ Jusqu&apos;à 300 demandes par mois</li>
+          <li>✓ 50 demandes d&apos;avis par mois</li>
           <li>✓ 1 établissement</li>
-          <li>✓ Demandes d&apos;avis automatisées</li>
+          <li>✓ Import CSV de vos rendez-vous</li>
           <li>✓ Retours privés</li>
           <li>✓ Tableau de bord</li>
         </ul>
@@ -425,12 +417,11 @@ export default function Home() {
         </p>
 
         <ul className="mt-8 space-y-4 text-sm text-white/85">
-          <li>✓ Jusqu&apos;à 1 500 demandes par mois</li>
+          <li>✓ 500 demandes d&apos;avis par mois</li>
           <li>✓ 1 établissement</li>
-          <li>✓ Personnalisation complète</li>
-          <li>✓ Statistiques avancées</li>
+          <li>✓ Envoi groupé en un clic</li>
+          <li>✓ Statistiques d&apos;ouverture et de clics</li>
           <li>✓ Retours privés</li>
-          <li>✓ Support prioritaire</li>
         </ul>
 
         <button
@@ -464,11 +455,10 @@ export default function Home() {
 
         <ul className="mt-8 space-y-4 text-sm text-slate-700">
           <li>✓ Demandes illimitées</li>
-          <li>✓ Plusieurs établissements</li>
-          <li>✓ Membres d&apos;équipe</li>
-          <li>✓ Statistiques avancées</li>
-          <li>✓ Support prioritaire</li>
-          <li>✓ Accès anticipé aux nouveautés</li>
+          <li>✓ 1 établissement</li>
+          <li>✓ Envoi groupé en un clic</li>
+          <li>✓ Statistiques d&apos;ouverture et de clics</li>
+          <li>✓ Retours privés</li>
         </ul>
 
         <button

@@ -2,108 +2,79 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { supabase } from "@/supabase/client";
+import PagePublique, { Chargement } from "@/components/PagePublique";
 
-function AvisContent() {
-  const searchParams = useSearchParams();
-  const clientId = searchParams.get("id");
+type Infos = { salon: string; prenom: string | null; lienGoogleDisponible: boolean };
 
-  const [lienGoogleAvis, setLienGoogleAvis] = useState("");
+function AvisContenu() {
+  const d = useSearchParams().get("d") ?? "";
+  const [infos, setInfos] = useState<Infos | null>(null);
+  const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(true);
 
   useEffect(() => {
-    async function chargerLienGoogle() {
-      if (!clientId) {
-        setChargement(false);
-        return;
-      }
-
-      const { data: client, error: clientError } = await supabase
-        .from("clients")
-        .select("entreprise_id")
-        .eq("id", Number(clientId))
-        .single();
-
-      if (clientError || !client?.entreprise_id) {
-        console.error("Erreur client :", clientError);
-        setChargement(false);
-        return;
-      }
-
-      const { data: entreprise, error: entrepriseError } = await supabase
-        .from("entreprises")
-        .select("lien_google_avis")
-        .eq("id", client.entreprise_id)
-        .single();
-
-      if (entrepriseError) {
-        console.error("Erreur entreprise :", entrepriseError);
-      }
-
-      setLienGoogleAvis(entreprise?.lien_google_avis ?? "");
+    if (!d) {
+      setErreur("Ce lien est incomplet.");
       setChargement(false);
+      return;
     }
+    fetch(`/api/public/demande?d=${encodeURIComponent(d)}`)
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.message || "Ce lien n'est plus valide.");
+        setInfos(data);
+      })
+      .catch((e: Error) => setErreur(e.message))
+      .finally(() => setChargement(false));
+  }, [d]);
 
-    chargerLienGoogle();
-  }, [clientId]);
+  if (chargement) return <Chargement />;
 
-  if (chargement) {
+  if (erreur || !infos) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p>Chargement...</p>
-      </main>
+      <PagePublique>
+        <h1 className="text-center text-2xl font-bold text-slate-900">Lien invalide</h1>
+        <p className="mt-3 text-center text-slate-600">{erreur}</p>
+      </PagePublique>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-      <section className="w-full max-w-lg rounded-3xl bg-white p-8 shadow-xl">
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-violet-700">
-          Tayvia
-        </p>
+    <PagePublique salon={infos.salon}>
+      <h1 className="mt-4 text-center text-3xl font-bold leading-tight text-slate-900">
+        {infos.prenom ? `${infos.prenom}, comment` : "Comment"} s’est passée votre visite ?
+      </h1>
+      <p className="mt-3 text-center leading-7 text-slate-600">
+        Votre retour compte énormément pour l’équipe.
+      </p>
 
-        <h1 className="mt-3 text-3xl font-bold text-slate-900">
-          Comment s’est passée votre visite ?
-        </h1>
-
-        <p className="mt-3 leading-7 text-slate-600">
-          Choisissez l’option qui correspond le mieux à votre expérience.
-        </p>
-
-        {lienGoogleAvis ? (
-          <a
-            href={lienGoogleAvis}
-            className="mt-8 block w-full rounded-2xl bg-violet-600 px-5 py-4 text-center font-bold text-white hover:bg-violet-700"
-          >
-            ⭐ Laisser un avis Google
-          </a>
-        ) : (
-          <p className="mt-8 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
-            Aucun lien Google n’est configuré pour cette entreprise.
-          </p>
-        )}
-
+      {infos.lienGoogleDisponible ? (
         <a
-          href={`/retour-prive?id=${clientId ?? ""}`}
-          className="mt-4 block w-full rounded-2xl border border-slate-300 px-5 py-4 text-center font-bold text-slate-800 hover:bg-slate-50"
+          href={`/api/public/google?d=${encodeURIComponent(d)}`}
+          className="mt-8 block w-full rounded-2xl bg-violet-600 px-5 py-4 text-center text-lg font-bold text-white transition hover:bg-violet-700"
         >
-          💬 Envoyer un retour privé
+          J’ai aimé — je laisse un avis Google
         </a>
-      </section>
-    </main>
+      ) : (
+        <p className="mt-8 rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-800">
+          Le salon n’a pas encore configuré sa page d’avis Google.
+        </p>
+      )}
+
+      <a
+        href={`/retour-prive?d=${encodeURIComponent(d)}`}
+        className="mt-4 block w-full rounded-2xl border border-slate-300 px-5 py-4 text-center font-bold text-slate-700 transition hover:bg-slate-50"
+      >
+        Quelque chose à améliorer ? Écrire au salon
+      </a>
+    </PagePublique>
   );
 }
 
 export default function AvisPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center">
-          <p>Chargement...</p>
-        </main>
-      }
-    >
-      <AvisContent />
+    <Suspense fallback={<Chargement />}>
+      <AvisContenu />
     </Suspense>
   );
 }
