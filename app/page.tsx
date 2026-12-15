@@ -5,14 +5,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/supabase/client";
 import { ouvrirStripe } from "@/lib/api-client";
 import { PLANS, type Plan } from "@/lib/plans";
+import TableauVivant from "@/components/accueil/TableauVivant";
 import {
   Apparition,
   Carte3D,
-  Compteur,
   TitreMots,
   useProgression,
   useProgressionCollante,
-  useVisible,
 } from "@/components/accueil/animations";
 
 async function ouvrirCheckout(plan: Plan) {
@@ -175,7 +174,6 @@ function Hero() {
 /** L'aperçu produit part très incliné et se redresse pendant le défilement, comme sur apple.com. */
 function Apercu() {
   const [ref, p] = useProgression<HTMLDivElement>(-0.1);
-  const [refBarres, barresVisibles] = useVisible<HTMLDivElement>(0.4);
   const e = 1 - Math.pow(1 - p, 2); // ralentit en fin de course
   const inclinaison = (1 - e) * 48;
   const echelle = 0.7 + e * 0.3;
@@ -215,30 +213,7 @@ function Apercu() {
             className="min-w-0 flex-[1_1_440px] rounded-[28px] bg-[#36403B] p-7 text-left text-[#FBFBF8]"
             style={{ transform: `translateY(${(1 - e) * 70}px)` }}
           >
-            <p className="text-[13px] text-[#C3CBC5]">Exemple de tableau de bord · 30 derniers jours</p>
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              {[
-                { libelle: "Demandes", valeur: 42 },
-                { libelle: "Clics Google", valeur: 28 },
-                { libelle: "Retours privés", valeur: 3 },
-              ].map((c) => (
-                <div key={c.libelle} className="rounded-2xl bg-[#434E48] p-4">
-                  <p className="text-xs text-[#C3CBC5]">{c.libelle}</p>
-                  <p className="mt-1.5 text-[30px] font-bold tabular-nums">
-                    <Compteur valeur={c.valeur} />
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div ref={refBarres} className="mt-5 flex h-[120px] items-end gap-1.5" aria-hidden="true">
-              {BARRES.map((h, i) => (
-                <div
-                  key={i}
-                  className="flex-1 rounded-md bg-[#8FC4A6] transition-[height] duration-[1200ms] ease-out"
-                  style={{ height: barresVisibles ? `${h}%` : "4%", transitionDelay: `${i * 110}ms` }}
-                />
-              ))}
-            </div>
+            <TableauVivant />
           </div>
         </div>
       </div>
