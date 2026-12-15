@@ -36,7 +36,7 @@ function TableauDeBord() {
   // Retour de Stripe : le webhook peut prendre quelques secondes
   useEffect(() => {
     if (!attenteStripe) return;
-    if (abonnementActif(entreprise.subscription_status)) {
+    if (abonnementActif(entreprise.subscription_status, entreprise.trial_end)) {
       setAttenteStripe(false);
       return;
     }
@@ -44,7 +44,7 @@ function TableauDeBord() {
     const minuterie = setInterval(async () => {
       essais += 1;
       const e = await recharger();
-      if (abonnementActif(e?.subscription_status) || essais >= 10) {
+      if (abonnementActif(e?.subscription_status, e?.trial_end) || essais >= 10) {
         clearInterval(minuterie);
         setAttenteStripe(false);
       }
@@ -134,7 +134,7 @@ function TableauDeBord() {
 
   const plan = estPlan(entreprise.plan) ? PLANS[entreprise.plan] : null;
   const quota = plan?.quota ?? null;
-  const actif = abonnementActif(entreprise.subscription_status);
+  const actif = abonnementActif(entreprise.subscription_status, entreprise.trial_end);
   const pourcent = (n: number) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
 
   const etapes = [

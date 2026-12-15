@@ -32,8 +32,14 @@ export function estPlan(valeur: unknown): valeur is Plan {
   return valeur === "starter" || valeur === "pro" || valeur === "premium";
 }
 
-export function abonnementActif(statut: string | null | undefined) {
-  return statut === "trialing" || statut === "active";
+/** Un essai dont la date de fin est passée compte comme terminé, même si Stripe n'a pas encore prévenu. */
+export function essaiExpire(statut: string | null | undefined, finEssai?: string | null) {
+  return statut === "trialing" && Boolean(finEssai) && new Date(finEssai as string).getTime() < Date.now();
+}
+
+export function abonnementActif(statut: string | null | undefined, finEssai?: string | null) {
+  if (statut === "active") return true;
+  return statut === "trialing" && !essaiExpire(statut, finEssai);
 }
 
 export const LIBELLES_STATUT: Record<string, string> = {

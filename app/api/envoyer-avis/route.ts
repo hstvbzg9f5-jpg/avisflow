@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const admin = supabaseAdmin();
 
   // 1. Abonnement
-  if (!abonnementActif(entreprise.subscription_status)) {
+  if (!abonnementActif(entreprise.subscription_status, entreprise.trial_end)) {
     return erreur(
       "Votre abonnement n'est pas actif. Choisissez une formule dans Paramètres.",
       402

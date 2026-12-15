@@ -88,10 +88,10 @@ function Parametres() {
     }
   }
 
-  const actif = abonnementActif(entreprise.subscription_status);
+  const actif = abonnementActif(entreprise.subscription_status, entreprise.trial_end);
   const planActuel = estPlan(entreprise.plan) ? entreprise.plan : null;
   const finEssai =
-    entreprise.subscription_status === "trialing" && entreprise.trial_end
+    actif && entreprise.subscription_status === "trialing" && entreprise.trial_end
       ? new Date(entreprise.trial_end).toLocaleDateString("fr-FR", { dateStyle: "long" })
       : null;
   const essaiDejaUtilise = Boolean(entreprise.stripe_customer_id || entreprise.trial_end);
@@ -188,7 +188,9 @@ function Parametres() {
             <div>
               <p className="font-bold">
                 {planActuel ? `Formule ${PLANS[planActuel].nom}` : "Formule"} ·{" "}
-                {LIBELLES_STATUT[entreprise.subscription_status] ?? entreprise.subscription_status}
+                {actif || entreprise.subscription_status !== "trialing"
+                  ? LIBELLES_STATUT[entreprise.subscription_status] ?? entreprise.subscription_status
+                  : "Essai terminé"}
               </p>
               {finEssai && (
                 <p className="mt-1 text-sm text-slate-600">

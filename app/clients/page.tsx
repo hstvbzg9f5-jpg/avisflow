@@ -46,7 +46,7 @@ export default function ClientsPage() {
   const [envoiGroupe, setEnvoiGroupe] = useState<{ fait: number; total: number } | null>(null);
   const [import_, setImport] = useState(false);
 
-  const actif = abonnementActif(entreprise.subscription_status);
+  const actif = abonnementActif(entreprise.subscription_status, entreprise.trial_end);
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase

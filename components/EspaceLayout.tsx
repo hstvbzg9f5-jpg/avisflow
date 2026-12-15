@@ -130,7 +130,7 @@ export default function EspaceLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const actif = abonnementActif(entreprise.subscription_status);
+  const actif = abonnementActif(entreprise.subscription_status, entreprise.trial_end);
   const plan = estPlan(entreprise.plan) ? PLANS[entreprise.plan] : null;
 
   return (
@@ -211,7 +211,9 @@ export default function EspaceLayout({ children }: { children: ReactNode }) {
                 {entreprise.subscription_status === "past_due" ||
                 entreprise.subscription_status === "unpaid"
                   ? "Votre dernier paiement a échoué : les envois sont suspendus."
-                  : "Activez votre essai gratuit de 7 jours pour envoyer vos demandes d’avis."}
+                  : entreprise.trial_end || entreprise.stripe_customer_id
+                    ? "Votre essai gratuit est terminé : choisissez une formule pour continuer vos envois."
+                    : "Activez votre essai gratuit de 7 jours pour envoyer vos demandes d’avis."}
               </p>
               <Link
                 href="/parametres#abonnement"

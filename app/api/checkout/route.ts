@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!estPlan(plan)) return erreur("Formule invalide.", 400);
 
   // Déjà abonné : on passe par le portail pour changer de formule (évite les doubles abonnements)
-  if (abonnementActif(entreprise.subscription_status) && entreprise.stripe_subscription_id) {
+  if (abonnementActif(entreprise.subscription_status, entreprise.trial_end) && entreprise.stripe_subscription_id) {
     return erreur(
       "Vous avez déjà un abonnement. Utilisez « Gérer mon abonnement » pour changer de formule.",
       409

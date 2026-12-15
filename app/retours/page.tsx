@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/supabase/client";
+import { appelApi } from "@/lib/api-client";
 import { useEspace } from "@/components/EspaceLayout";
 import { chargerRetours, type RetourPrive } from "@/lib/retours";
 
@@ -29,14 +29,14 @@ export default function RetoursPage() {
   }, [charger]);
 
   async function basculer(retour: RetourPrive) {
-    const { error } = await supabase
-      .from("retours_prives")
-      .update({ traite: !retour.traite })
-      .eq("id", retour.id)
-      .eq("entreprise_id", entreprise.id);
+    setErreur("");
+    const { ok, data } = await appelApi("/api/retours/traiter", {
+      retourId: retour.id,
+      traite: !retour.traite,
+    });
 
-    if (error) {
-      setErreur("Impossible de mettre à jour ce retour.");
+    if (!ok) {
+      setErreur(data.message || "Impossible de mettre à jour ce retour.");
       return;
     }
     if (filtre === "tous") {
