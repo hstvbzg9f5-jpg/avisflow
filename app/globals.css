@@ -36,6 +36,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Rien ne doit dépasser sur les côtés (téléphones) */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

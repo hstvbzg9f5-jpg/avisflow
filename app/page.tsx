@@ -110,7 +110,7 @@ function Hero() {
 
   return (
     <section className="relative isolate mx-auto max-w-[1120px] px-6 pb-10 pt-20 text-center sm:pt-28">
-      <div aria-hidden="true" className="halo pointer-events-none absolute left-1/2 top-10 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full" />
+      <div aria-hidden="true" className="halo pointer-events-none absolute left-1/2 top-10 -z-10 h-[520px] w-[min(820px,100vw)] -translate-x-1/2 rounded-full" />
       <div
         style={{
           transform: `translateY(${t * -60}px) scale(${1 + t * 0.12})`,
@@ -442,7 +442,7 @@ function AppelFinal() {
 
 export default function Accueil() {
   return (
-    <div className="min-h-screen bg-[#FBFBF8] text-[#1E2622]">
+    <div className="min-h-screen overflow-x-clip bg-[#FBFBF8] text-[#1E2622]">
       <Navigation />
       <main>
         <Hero />
