@@ -93,7 +93,7 @@ export function useVisible<T extends Element>(seuil = 0.2): [RefObject<T | null>
  */
 export function useProgression<T extends HTMLElement>(fin = 0.25): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
-  const [p, viser] = useLissage(0.055);
+  const [p, viser] = useLissage(0.09);
 
   useEffect(() => {
     const el = ref.current;
@@ -125,7 +125,7 @@ export function useProgression<T extends HTMLElement>(fin = 0.25): [RefObject<T 
 
 /** Progression (0 → 1) du défilement à l'intérieur d'une section haute qui contient un bloc collant. */
 export function useProgressionCollante<T extends HTMLElement>(
-  douceur = 0.06,
+  douceur = 0.09,
   pasMax = Infinity
 ): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);

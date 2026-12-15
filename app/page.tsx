@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/supabase/client";
 import { ouvrirStripe } from "@/lib/api-client";
 import { PLANS, type Plan } from "@/lib/plans";
@@ -12,6 +12,7 @@ import {
   TitreMots,
   useProgression,
   useProgressionCollante,
+  useVisible,
 } from "@/components/accueil/animations";
 
 async function ouvrirCheckout(plan: Plan) {
@@ -102,14 +103,13 @@ function Navigation() {
 }
 
 function Hero() {
-  // Le haut de page reste épinglé pendant ~4 écrans de défilement (au moins deux glissements),
-  // et sa progression est plafonnée : l'effacement prend au moins ~2,5 s, même en défilant très vite.
-  const [ref, p] = useProgressionCollante<HTMLElement>(0.045, 0.0065);
-  const fondu = Math.min(1, Math.max(0, (p - 0.2) / 0.8)); // commence après un temps de pause
+  // Le haut de page reste épinglé un peu plus d'un écran : effet marqué, mais on peut descendre vite.
+  const [ref, p] = useProgressionCollante<HTMLElement>(0.1);
+  const fondu = Math.min(1, Math.max(0, (p - 0.08) / 0.92));
   const doux = fondu * fondu * (3 - 2 * fondu); // courbe adoucie
 
   return (
-    <section ref={ref} className="relative h-[500vh]">
+    <section ref={ref} className="relative h-[220vh]">
       <div className="sticky top-0 isolate flex h-screen items-center justify-center overflow-hidden">
         <div
           aria-hidden="true"
@@ -119,9 +119,9 @@ function Hero() {
         <div
           className="mx-auto max-w-[1120px] px-6 pt-10 text-center"
           style={{
-            transform: `translateY(${doux * -80}px) scale(${1 + doux * 0.28})`,
+            transform: `translate3d(0, ${doux * -80}px, 0) scale(${1 + doux * 0.22})`,
             opacity: 1 - doux,
-            filter: `blur(${doux * 10}px)`,
+            willChange: "transform, opacity",
             pointerEvents: doux > 0.6 ? "none" : "auto",
           }}
         >
@@ -161,7 +161,7 @@ function Hero() {
         <div
           aria-hidden="true"
           className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[#6B736D]"
-          style={{ opacity: Math.max(0, 1 - p * 4) }}
+          style={{ opacity: Math.max(0, 1 - p * 8) }}
         >
           <div className="defiler h-10 w-6 rounded-full border-2 border-current">
             <span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-current" />
@@ -174,7 +174,7 @@ function Hero() {
 
 /** L'aperçu produit part très incliné et se redresse pendant le défilement, comme sur apple.com. */
 function Apercu() {
-  const [ref, p] = useProgression<HTMLDivElement>(-0.1);
+  const [ref, p] = useProgression<HTMLDivElement>(0.05);
   const e = 1 - Math.pow(1 - p, 2); // ralentit en fin de course
   const inclinaison = (1 - e) * 48;
   const echelle = 0.7 + e * 0.3;
@@ -222,91 +222,180 @@ function Apercu() {
   );
 }
 
-/** Scène collante : le texte de gauche change d'étape, l'écran de droite suit. */
+/** Carrousel horizontal : on glisse de gauche à droite (ou flèches / points) pour passer d'une étape à l'autre. */
 function Etapes() {
-  const [ref, p] = useProgressionCollante<HTMLElement>();
-  const active = Math.min(ETAPES.length - 1, Math.floor(p * ETAPES.length));
+  const piste = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [refVisible, visible] = useVisible<HTMLDivElement>(0.35);
+  const [touche, setTouche] = useState(false); // la personne a interagi : on arrête le défilement automatique
+
+  const allerA = (i: number) => {
+    const el = piste.current;
+    if (!el) return;
+    const cible = (i + ETAPES.length) % ETAPES.length;
+    el.scrollTo({ left: cible * el.clientWidth, behavior: "smooth" });
+  };
+
+  // Étape active d'après la position horizontale
+  useEffect(() => {
+    const el = piste.current;
+    if (!el) return;
+    let frame = 0;
+    const maj = () => {
+      frame = 0;
+      setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+    };
+    const surDefilement = () => {
+      if (!frame) frame = requestAnimationFrame(maj);
+    };
+    el.addEventListener("scroll", surDefilement, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", surDefilement);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Défilement automatique toutes les 5 s, tant que la section est visible et que personne n'y a touché
+  useEffect(() => {
+    if (!visible || touche) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      const el = piste.current;
+      if (!el) return;
+      const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      el.scrollTo({ left: ((i + 1) % ETAPES.length) * el.clientWidth, behavior: "smooth" });
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [visible, touche]);
+
+  const arreterAuto = () => setTouche(true);
 
   return (
-    <section id="etapes" ref={ref} className="relative h-[460vh] scroll-mt-0">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-6 md:grid-cols-2">
-          <div>
-            <p className="text-sm font-semibold text-[#1F5C46]">Simple comme un clic</p>
-            <div className="relative mt-4 h-[300px] sm:h-[260px]">
-              {ETAPES.map((e, i) => (
-                <div
-                  key={e.titre}
-                  className="absolute inset-0 transition-all duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{
-                    opacity: i === active ? 1 : 0,
-                    transform: `translateY(${(i - active) * 40}px)`,
-                  }}
-                  aria-hidden={i !== active}
-                >
-                  <p className="text-[96px] font-bold leading-none tracking-[-0.05em] text-[#DCE8DF]">0{i + 1}</p>
-                  <h2 className="mt-2 text-[40px] font-bold leading-[1.05] tracking-[-0.04em] text-[#1E2622] sm:text-[52px]">
-                    {e.titre}
-                  </h2>
-                  <p className="mt-4 max-w-[440px] text-lg leading-relaxed text-[#4A524C]">{e.texte}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-8 flex gap-2" aria-hidden="true">
-              {ETAPES.map((e, i) => (
-                <span
-                  key={e.titre}
-                  className="h-1.5 rounded-full bg-[#1F5C46] transition-all duration-500"
-                  style={{ width: i === active ? 48 : 12, opacity: i === active ? 1 : 0.25 }}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="relative hidden h-[440px] md:block" aria-hidden="true">
-            {/* Étape 1 : un fichier qui tombe dans la zone d'import */}
-            <div className="scene" style={{ opacity: active === 0 ? 1 : 0, transform: `scale(${active === 0 ? 1 : 0.92})` }}>
-              <div className="flex h-full flex-col items-center justify-center gap-6 rounded-[32px] border-2 border-dashed border-[#A3C6B0] bg-white">
-                <div className="fichier rounded-2xl bg-[#DCE8DF] px-6 py-4 font-semibold text-[#1F5C46]">rendez-vous.csv</div>
-                <p className="text-[#4A524C]">14 clientes reconnues</p>
-              </div>
-            </div>
-            {/* Étape 2 : les e-mails qui partent */}
-            <div className="scene" style={{ opacity: active === 1 ? 1 : 0, transform: `scale(${active === 1 ? 1 : 0.92})` }}>
-              <div className="flex h-full flex-col justify-center gap-3 rounded-[32px] bg-[#36403B] p-8">
-                {["Camille", "Inès", "Sarah", "Maëva"].map((n, i) => (
-                  <div
-                    key={n}
-                    className="flex items-center justify-between rounded-2xl bg-[#434E48] px-5 py-4 text-[#FBFBF8] transition-all duration-[900ms]"
-                    style={{
-                      transform: active === 1 ? "none" : "translateX(60px)",
-                      opacity: active === 1 ? 1 : 0,
-                      transitionDelay: `${active === 1 ? 200 + i * 260 : 0}ms`,
-                    }}
-                  >
-                    <span>{n}</span>
-                    <span className="rounded-full bg-[#8FC4A6] px-3 py-1 text-sm font-semibold text-[#1E2622]">Envoyé ✓</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {/* Étape 3 : le graphique qui monte */}
-            <div className="scene" style={{ opacity: active === 2 ? 1 : 0, transform: `scale(${active === 2 ? 1 : 0.92})` }}>
-              <div className="flex h-full flex-col rounded-[32px] bg-[#DCE8DF] p-8">
-                <p className="font-semibold text-[#1F5C46]">Clics vers Google</p>
-                <div className="mt-auto flex h-[280px] items-end gap-2">
-                  {BARRES.map((h, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 rounded-lg bg-[#1F5C46] transition-[height] duration-[1200ms] ease-out"
-                      style={{ height: active === 2 ? `${h}%` : "3%", transitionDelay: `${200 + i * 100}ms` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+    <section id="etapes" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pb-28 pt-8">
+      <div ref={refVisible} className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <Apparition>
+          <p className="text-sm font-semibold text-[#1F5C46]">Simple comme un clic</p>
+          <h2 className="mt-2 text-[40px] font-bold tracking-[-0.04em] text-[#1E2622] sm:text-[56px]">
+            Trois étapes, chaque soir.
+          </h2>
+        </Apparition>
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              arreterAuto();
+              allerA(active - 1);
+            }}
+            aria-label="Étape précédente"
+            className="bouton flex h-12 w-12 items-center justify-center rounded-full border border-[#E6E8E2] bg-white text-xl text-[#1E2622]"
+          >
+            ‹
+          </button>
+          <button
+            onClick={() => {
+              arreterAuto();
+              allerA(active + 1);
+            }}
+            aria-label="Étape suivante"
+            className="bouton flex h-12 w-12 items-center justify-center rounded-full bg-[#36403B] text-xl text-[#FBFBF8]"
+          >
+            ›
+          </button>
         </div>
+      </div>
+
+      <div
+        ref={piste}
+        onPointerDown={arreterAuto}
+        onWheel={(e) => {
+          if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) arreterAuto();
+        }}
+        onTouchStart={arreterAuto}
+        className="carrousel flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[32px]"
+        aria-roledescription="carrousel"
+      >
+        {ETAPES.map((e, i) => (
+          <div
+            key={e.titre}
+            className="w-full shrink-0 snap-start snap-always"
+            aria-roledescription="étape"
+            aria-label={`Étape ${i + 1} sur ${ETAPES.length}`}
+          >
+            <div className="grid h-full items-center gap-8 rounded-[32px] border border-[#E6E8E2] bg-white p-7 sm:p-10 md:grid-cols-2">
+              <div
+                className="transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ opacity: i === active ? 1 : 0.3, transform: i === active ? "none" : "translateY(16px)" }}
+              >
+                <p className="text-[88px] font-bold leading-none tracking-[-0.05em] text-[#DCE8DF]">0{i + 1}</p>
+                <h3 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] text-[#1E2622] sm:text-[44px]">
+                  {e.titre}
+                </h3>
+                <p className="mt-4 max-w-[440px] text-lg leading-relaxed text-[#4A524C]">{e.texte}</p>
+              </div>
+
+              <div className="relative h-[300px] sm:h-[360px]" aria-hidden="true">
+                {i === 0 && (
+                  <div className="flex h-full flex-col items-center justify-center gap-6 rounded-[28px] border-2 border-dashed border-[#A3C6B0] bg-[#F7FAF7]">
+                    <div className={`${active === 0 ? "fichier" : ""} rounded-2xl bg-[#DCE8DF] px-6 py-4 font-semibold text-[#1F5C46]`}>
+                      rendez-vous.csv
+                    </div>
+                    <p className="text-[#4A524C]">14 clientes reconnues</p>
+                  </div>
+                )}
+                {i === 1 && (
+                  <div className="flex h-full flex-col justify-center gap-3 rounded-[28px] bg-[#36403B] p-6 sm:p-8">
+                    {["Camille", "Inès", "Sarah", "Maëva"].map((n, k) => (
+                      <div
+                        key={n}
+                        className="flex items-center justify-between rounded-2xl bg-[#434E48] px-5 py-3.5 text-[#FBFBF8] transition-all duration-[900ms]"
+                        style={{
+                          transform: active === 1 ? "none" : "translateX(60px)",
+                          opacity: active === 1 ? 1 : 0,
+                          transitionDelay: `${active === 1 ? 200 + k * 260 : 0}ms`,
+                        }}
+                      >
+                        <span>{n}</span>
+                        <span className="rounded-full bg-[#8FC4A6] px-3 py-1 text-sm font-semibold text-[#1E2622]">Envoyé ✓</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {i === 2 && (
+                  <div className="flex h-full flex-col rounded-[28px] bg-[#DCE8DF] p-6 sm:p-8">
+                    <p className="font-semibold text-[#1F5C46]">Clics vers Google</p>
+                    <div className="mt-auto flex h-[220px] items-end gap-2 sm:h-[260px]">
+                      {BARRES.map((h, k) => (
+                        <div
+                          key={k}
+                          className="flex-1 rounded-lg bg-[#1F5C46] transition-[height] duration-[1200ms] ease-out"
+                          style={{ height: active === 2 ? `${h}%` : "3%", transitionDelay: `${200 + k * 100}ms` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex justify-center gap-2">
+        {ETAPES.map((e, i) => (
+          <button
+            key={e.titre}
+            onClick={() => {
+              arreterAuto();
+              allerA(i);
+            }}
+            aria-label={`Aller à l’étape ${i + 1}`}
+            className="flex h-6 items-center"
+          >
+            <span
+              className="block h-1.5 rounded-full bg-[#1F5C46] transition-all duration-500"
+              style={{ width: i === active ? 48 : 12, opacity: i === active ? 1 : 0.25 }}
+            />
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -318,7 +407,7 @@ function RetoursPrives() {
   const allumes = Math.round(p * 1.1 * PHRASE_PRIVEE.length);
 
   return (
-    <section ref={ref} className="relative h-[300vh] bg-[#36403B]">
+    <section ref={ref} className="relative h-[220vh] bg-[#36403B]">
       <div className="sticky top-0 flex h-screen items-center">
         <div className="mx-auto max-w-[1120px] px-6 text-center text-[#FBFBF8]">
           <h2 className="mx-auto max-w-[820px] text-[42px] font-bold leading-[1.02] tracking-[-0.045em] sm:text-[64px]">

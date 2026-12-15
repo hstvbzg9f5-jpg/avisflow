@@ -51,7 +51,11 @@ export default function TableauVivant() {
   const [pulse, setPulse] = useState<"demandes" | "clics" | "retours" | null>(null);
   const compteur = useRef(0);
 
-  // Boucle d'affichage : interpolation vers la cible à chaque image
+  // Boucle d'affichage : interpolation vers la cible, arrêtée dès que tout est arrivé
+  const frame = useRef(0);
+  const etat = useRef(affiche);
+  const relancer = useRef<() => void>(() => {});
+
   useEffect(() => {
     if (!visible) return;
     if (mouvementReduit()) {
@@ -59,22 +63,33 @@ export default function TableauVivant() {
       const id = requestAnimationFrame(() => setAffiche({ ...c, barres: [...c.barres] }));
       return () => cancelAnimationFrame(id);
     }
-    let frame = 0;
+    const v = (x: number, y: number, k: number) => (Math.abs(y - x) < 0.05 ? y : x + (y - x) * k);
     const pas = () => {
-      setAffiche((a) => {
-        const c = cible.current;
-        const v = (x: number, y: number, k: number) => (Math.abs(y - x) < 0.05 ? y : x + (y - x) * k);
-        return {
-          demandes: v(a.demandes, c.demandes, 0.05),
-          clics: v(a.clics, c.clics, 0.05),
-          retours: v(a.retours, c.retours, 0.05),
-          barres: a.barres.map((h, i) => v(h, c.barres[i], 0.06)),
-        };
-      });
-      frame = requestAnimationFrame(pas);
+      const a = etat.current;
+      const c = cible.current;
+      const n = {
+        demandes: v(a.demandes, c.demandes, 0.06),
+        clics: v(a.clics, c.clics, 0.06),
+        retours: v(a.retours, c.retours, 0.06),
+        barres: a.barres.map((h, i) => v(h, c.barres[i], 0.08)),
+      };
+      etat.current = n;
+      setAffiche(n);
+      const fini =
+        n.demandes === c.demandes &&
+        n.clics === c.clics &&
+        n.retours === c.retours &&
+        n.barres.every((h, i) => h === c.barres[i]);
+      frame.current = fini ? 0 : requestAnimationFrame(pas);
     };
-    frame = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(frame);
+    relancer.current = () => {
+      if (!frame.current) frame.current = requestAnimationFrame(pas);
+    };
+    relancer.current();
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
   }, [visible]);
 
   // Simulation : un nouvel événement toutes les ~2,4 s tant que le tableau est visible
@@ -109,6 +124,7 @@ export default function TableauVivant() {
       const derniere = c.barres[c.barres.length - 1];
       const nouvelle = Math.min(100, Math.max(35, derniere + (Math.random() * 26 - 10)));
       c.barres = [...c.barres.slice(1), nouvelle];
+      relancer.current();
     };
 
     const premier = window.setTimeout(tic, 1600);

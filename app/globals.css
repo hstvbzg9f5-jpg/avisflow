@@ -142,6 +142,15 @@ body {
   50% { opacity: 0.35; }
 }
 
+/* Carrousel des étapes : barre de défilement masquée */
+.carrousel {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.carrousel::-webkit-scrollbar {
+  display: none;
+}
+
 /* Écrans de la scène « étapes » */
 .scene {
   position: absolute;
