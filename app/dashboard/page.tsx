@@ -156,7 +156,7 @@ function TableauDeBord() {
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-violet-700">
           Tableau de bord
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#08091f] sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#1E2622] sm:text-4xl">
           {entreprise.nom ? `Bonjour, ${entreprise.nom}` : "Bonjour"} 👋
         </h1>
         <p className="mt-2 text-slate-600">{email}</p>
@@ -247,12 +247,12 @@ function TableauDeBord() {
           </p>
 
           {stats.total === 0 ? (
-            <div className="mt-6 flex h-56 items-center justify-center rounded-2xl bg-[#faf9ff] text-center text-sm text-slate-500">
+            <div className="mt-6 flex h-56 items-center justify-center rounded-2xl bg-[#F4F7F3] text-center text-sm text-slate-500">
               Vos statistiques apparaîtront après vos premiers envois.
             </div>
           ) : (
             <>
-              <div className="mt-6 flex h-56 items-end gap-[3px] rounded-2xl bg-[#faf9ff] px-3 pb-3 pt-6">
+              <div className="mt-6 flex h-56 items-end gap-[3px] rounded-2xl bg-[#F4F7F3] px-3 pb-3 pt-6">
                 {stats.jours.map((j) => (
                   <div
                     key={j.cle}
@@ -340,7 +340,7 @@ function Carte({
       }`}
     >
       <p className="text-sm font-semibold text-slate-500">{titre}</p>
-      <p className="mt-2 text-4xl font-bold tracking-tight text-[#08091f]">{valeur}</p>
+      <p className="mt-2 text-4xl font-bold tracking-tight text-[#1E2622]">{valeur}</p>
       {children}
     </article>
   );

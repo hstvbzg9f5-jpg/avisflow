@@ -69,7 +69,7 @@ export default function MotDePassePage() {
     "mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-violet-500";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7fb] px-5 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-[#F6F7F3] px-5 py-10">
       <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl shadow-violet-100">
         {connecte === null ? (
           <p className="text-slate-500">Chargement…</p>

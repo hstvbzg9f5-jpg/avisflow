@@ -94,13 +94,13 @@ function Inscription() {
   const inscription = mode === "inscription";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7fb] px-5 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-[#F6F7F3] px-5 py-10">
       <div className="w-full max-w-md">
         <Link href="/" className="mb-6 flex items-center justify-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white">
             ★
           </span>
-          <span className="text-2xl font-bold text-[#17152d]">Tayvia</span>
+          <span className="text-2xl font-bold text-[#1E2622]">Tayvia</span>
         </Link>
 
         <form onSubmit={soumettre} className="rounded-3xl bg-white p-8 shadow-xl shadow-violet-100">

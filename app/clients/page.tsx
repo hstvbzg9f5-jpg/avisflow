@@ -458,7 +458,7 @@ export default function ClientsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-[#faf9ff] text-xs uppercase tracking-wider text-slate-400">
+              <thead className="bg-[#F4F7F3] text-xs uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Client</th>
                   <th className="px-5 py-3 font-semibold">Contact</th>
@@ -535,7 +535,7 @@ export default function ClientsPage() {
 
       {modal.ouvert && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111127]/55 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2622]/55 px-5 backdrop-blur-sm"
           onClick={(e) => e.target === e.currentTarget && setModal({ ouvert: false, client: null })}
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] bg-white p-7 shadow-2xl">

@@ -108,7 +108,7 @@ export default function EspaceLayout({ children }: { children: ReactNode }) {
 
   if (erreur) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-6">
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F3] px-6">
         <div className="max-w-md rounded-3xl bg-white p-8 text-center shadow-sm">
           <p className="font-semibold text-slate-800">{erreur}</p>
           <button
@@ -124,7 +124,7 @@ export default function EspaceLayout({ children }: { children: ReactNode }) {
 
   if (!entreprise) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F7F3]">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
       </div>
     );
@@ -135,9 +135,9 @@ export default function EspaceLayout({ children }: { children: ReactNode }) {
 
   return (
     <Contexte.Provider value={{ entreprise, email, recharger }}>
-      <div className="min-h-screen bg-[#f6f7fb] text-[#111127] lg:flex">
+      <div className="min-h-screen bg-[#F6F7F3] text-[#1E2622] lg:flex">
         {/* Barre latérale (ordinateur) / barre du haut (mobile) */}
-        <aside className="bg-[#14142B] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:p-6">
+        <aside className="bg-[#36403B] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:p-6">
           <div className="flex items-center justify-between px-5 py-4 lg:mb-10 lg:p-0">
             <Link href="/dashboard" className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 font-bold">

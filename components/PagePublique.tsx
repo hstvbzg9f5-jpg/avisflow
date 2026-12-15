@@ -9,7 +9,7 @@ export default function PagePublique({
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f3ff] px-5 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-[#F1F4EF] px-5 py-10">
       <section className="w-full max-w-lg rounded-3xl bg-white p-7 shadow-xl shadow-violet-100 sm:p-9">
         {salon && (
           <p className="text-center text-sm font-bold uppercase tracking-[0.18em] text-violet-700">
@@ -25,7 +25,7 @@ export default function PagePublique({
 
 export function Chargement() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f3ff]">
+    <main className="flex min-h-screen items-center justify-center bg-[#F1F4EF]">
       <div className="h-9 w-9 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
     </main>
   );

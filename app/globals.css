@@ -1,26 +1,104 @@
 @import "tailwindcss";
 
+/*
+ * Identité Tayvia : vert sauge + gris anthracite.
+ * Les anciennes classes violettes (violet-*, fuchsia-*, purple-*) sont redirigées
+ * vers la palette verte, pour que tout l'espace salon change d'un coup.
+ */
+@theme {
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+
+  --color-violet-50: #f1f6f2;
+  --color-violet-100: #e1ece4;
+  --color-violet-200: #c6dccd;
+  --color-violet-300: #a3c6b0;
+  --color-violet-400: #79a98b;
+  --color-violet-500: #3f7c5f;
+  --color-violet-600: #1f5c46;
+  --color-violet-700: #184a38;
+  --color-violet-800: #123a2c;
+  --color-violet-900: #0e2e23;
+  --color-violet-950: #081b14;
+
+  --color-purple-600: #1f5c46;
+
+  --color-fuchsia-200: #cfe3d6;
+  --color-fuchsia-400: #6fa586;
+  --color-fuchsia-500: #4e8c6b;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfbf8;
+  --foreground: #1e2622;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* ---------- Animations de la page d'accueil ---------- */
+
+.apparition {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apparition.est-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.mot {
+  display: inline-block;
+  transform: translateY(105%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mot.est-visible {
+  transform: none;
+}
+
+.bouton {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+.bouton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(30, 38, 34, 0.18);
+}
+.bouton:active {
+  transform: translateY(0);
+}
+
+.carte {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease;
+}
+.carte:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 48px rgba(30, 38, 34, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .apparition,
+  .mot,
+  .bouton,
+  .carte {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

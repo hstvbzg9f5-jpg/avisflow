@@ -24,8 +24,8 @@ export function emailAvisHtml(options: {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Merci pour votre visite</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f5f3ff;font-family:Arial,Helvetica,sans-serif;color:#172033;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f3ff;padding:32px 12px;">
+<body style="margin:0;padding:0;background-color:#F1F4EF;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F1F4EF;padding:32px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:24px;overflow:hidden;">
 <tr><td align="center" style="padding:38px 32px 18px;font-size:24px;font-weight:800;color:#111827;">${salon}</td></tr>
@@ -34,7 +34,7 @@ export function emailAvisHtml(options: {
 <p style="margin:0 0 16px;font-size:16px;line-height:1.7;text-align:center;color:#586174;">Nous espérons que vous avez apprécié votre passage chez <strong>${salon}</strong>.</p>
 <p style="margin:0 0 26px;font-size:16px;line-height:1.7;text-align:center;color:#586174;">Votre avis nous aide à progresser et permet à d’autres clients de nous faire confiance. Cela ne prend que quelques secondes.</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">
-<a href="${lienAvis}" style="display:inline-block;width:84%;padding:17px 20px;background-color:#6d28d9;border-radius:14px;color:#ffffff;font-size:17px;font-weight:700;text-align:center;text-decoration:none;">Donner mon avis</a>
+<a href="${lienAvis}" style="display:inline-block;width:84%;padding:17px 20px;background-color:#1F5C46;border-radius:14px;color:#ffffff;font-size:17px;font-weight:700;text-align:center;text-decoration:none;">Donner mon avis</a>
 </td></tr></table>
 <div style="margin:30px 0 20px;border-top:1px solid #e5e7eb;"></div>
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6;text-align:center;color:#6b7280;">Quelque chose ne vous a pas plu ? Dites-le-nous directement.</p>
