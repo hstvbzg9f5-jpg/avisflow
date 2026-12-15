@@ -102,13 +102,14 @@ function Navigation() {
 }
 
 function Hero() {
-  // Le haut de page reste épinglé pendant ~1,4 écran de défilement
-  const [ref, p] = useProgressionCollante<HTMLElement>();
-  const fondu = Math.min(1, Math.max(0, (p - 0.15) / 0.85)); // commence après un court temps de pause
+  // Le haut de page reste épinglé pendant ~4 écrans de défilement (au moins deux glissements),
+  // et sa progression est plafonnée : l'effacement prend au moins ~2,5 s, même en défilant très vite.
+  const [ref, p] = useProgressionCollante<HTMLElement>(0.045, 0.0065);
+  const fondu = Math.min(1, Math.max(0, (p - 0.2) / 0.8)); // commence après un temps de pause
   const doux = fondu * fondu * (3 - 2 * fondu); // courbe adoucie
 
   return (
-    <section ref={ref} className="relative h-[240vh]">
+    <section ref={ref} className="relative h-[500vh]">
       <div className="sticky top-0 isolate flex h-screen items-center justify-center overflow-hidden">
         <div
           aria-hidden="true"
@@ -160,7 +161,7 @@ function Hero() {
         <div
           aria-hidden="true"
           className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[#6B736D]"
-          style={{ opacity: Math.max(0, 1 - p * 6) }}
+          style={{ opacity: Math.max(0, 1 - p * 4) }}
         >
           <div className="defiler h-10 w-6 rounded-full border-2 border-current">
             <span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-current" />

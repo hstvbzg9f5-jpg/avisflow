@@ -24,7 +24,7 @@ function mouvementReduit() {
  * Fait suivre une valeur en douceur : à chaque image, on parcourt une fraction du chemin
  * restant. Même si l'on défile très vite, l'animation prend le temps d'arriver.
  */
-function useLissage(douceur = 0.06) {
+function useLissage(douceur = 0.06, pasMax = Infinity) {
   const [valeur, setValeur] = useState(0);
   const cible = useRef(0);
   const actuelle = useRef(0);
@@ -46,7 +46,9 @@ function useLissage(douceur = 0.06) {
         frame.current = 0;
         return;
       }
-      actuelle.current += ecart * douceur;
+      const avance = ecart * douceur;
+      // Vitesse plafonnée : l'animation ne peut pas aller plus vite que pasMax par image
+      actuelle.current += Math.sign(avance) * Math.min(Math.abs(avance), pasMax);
       setValeur(actuelle.current);
       frame.current = requestAnimationFrame(pas);
     };
@@ -122,9 +124,12 @@ export function useProgression<T extends HTMLElement>(fin = 0.25): [RefObject<T 
 }
 
 /** Progression (0 → 1) du défilement à l'intérieur d'une section haute qui contient un bloc collant. */
-export function useProgressionCollante<T extends HTMLElement>(): [RefObject<T | null>, number] {
+export function useProgressionCollante<T extends HTMLElement>(
+  douceur = 0.06,
+  pasMax = Infinity
+): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
-  const [p, viser] = useLissage(0.06);
+  const [p, viser] = useLissage(douceur, pasMax);
 
   useEffect(() => {
     const el = ref.current;
