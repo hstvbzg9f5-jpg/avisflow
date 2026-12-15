@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 
   const { data: client } = await admin
     .from("clients")
-    .select("id, prenom, email, desabonne")
+    .select("id, prenom, email, desabonne, rendez_vous")
     .eq("id", clientId)
     .eq("entreprise_id", entreprise.id)
     .maybeSingle();
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
   const site = urlSite();
   const salon = entreprise.nom?.trim() || "Votre salon";
   const liens = {
-    lienAvis: `${site}/avis?d=${demande.id}`,
+    lienGoogle: `${site}/api/public/google?d=${demande.id}`,
     lienRetourPrive: `${site}/retour-prive?d=${demande.id}`,
     lienDesabonnement: `${site}/desabonnement?d=${demande.id}`,
   };
@@ -144,9 +144,9 @@ export async function POST(req: Request) {
     from: `${nomExpediteur} via Tayvia <${expediteur}>`,
     to: email,
     replyTo: process.env.EMAIL_REPLY_TO || undefined,
-    subject: sujetEmailAvis(salon),
-    html: emailAvisHtml({ salon, prenom: client.prenom, ...liens }),
-    text: emailAvisTexte({ salon, prenom: client.prenom, ...liens }),
+    subject: sujetEmailAvis(salon, client.prenom),
+    html: emailAvisHtml({ salon, prenom: client.prenom, rendezVous: client.rendez_vous, ...liens }),
+    text: emailAvisTexte({ salon, prenom: client.prenom, rendezVous: client.rendez_vous, ...liens }),
     headers: {
       "List-Unsubscribe": `<${liens.lienDesabonnement}>`,
     },
