@@ -7,9 +7,11 @@ import { ouvrirStripe } from "@/lib/api-client";
 import { PLANS, type Plan } from "@/lib/plans";
 import {
   Apparition,
+  Carte3D,
   Compteur,
   TitreMots,
   useProgression,
+  useDefilement,
   useProgressionCollante,
   useVisible,
 } from "@/components/accueil/animations";
@@ -102,83 +104,97 @@ function Navigation() {
 }
 
 function Hero() {
+  const y = useDefilement();
+  // Le titre grossit, remonte et s'efface pendant les premiers 500 px de défilement
+  const t = Math.min(1, y / 500);
+
   return (
-    <section className="mx-auto max-w-[1120px] px-6 pb-10 pt-20 text-center sm:pt-28">
-      <Apparition>
-        <p className="mb-5 text-[15px] font-semibold text-[#1F5C46]">Avis Google pour salons de beauté</p>
-      </Apparition>
-      <TitreMots
-        lignes={[
-          ["Chaque", "visite."],
-          ["Un", "avis", "de", "plus."],
-        ]}
-        className="mx-auto max-w-[900px] text-[52px] font-bold leading-[1.02] tracking-[-0.045em] text-[#1E2622] sm:text-[88px]"
-      />
-      <Apparition delai={450}>
-        <p className="mx-auto mt-7 max-w-[620px] text-lg leading-relaxed text-[#4A524C] sm:text-[21px]">
-          Tayvia envoie à vos clientes une demande d’avis à votre nom, et garde les critiques entre vous et elles.
-        </p>
-      </Apparition>
-      <Apparition delai={600}>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/inscription"
-            className="bouton rounded-full bg-[#1F5C46] px-7 py-4 text-[17px] font-semibold text-white"
-          >
-            Essayer 7 jours gratuits
-          </Link>
-          <a
-            href="#etapes"
-            className="group rounded-full px-7 py-4 text-[17px] font-semibold text-[#1F5C46]"
-          >
-            Voir comment ça marche{" "}
-            <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">›</span>
-          </a>
-        </div>
-        <p className="mt-4 text-sm text-[#6B736D]">Sans carte bancaire · sans engagement</p>
-      </Apparition>
+    <section className="relative isolate mx-auto max-w-[1120px] px-6 pb-10 pt-20 text-center sm:pt-28">
+      <div aria-hidden="true" className="halo pointer-events-none absolute left-1/2 top-10 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full" />
+      <div
+        style={{
+          transform: `translateY(${t * -60}px) scale(${1 + t * 0.12})`,
+          opacity: 1 - t * 0.9,
+          filter: `blur(${t * 6}px)`,
+        }}
+      >
+        <Apparition>
+          <p className="mb-5 text-[15px] font-semibold text-[#1F5C46]">Avis Google pour salons de beauté</p>
+        </Apparition>
+        <TitreMots
+          lignes={[
+            ["Chaque", "visite."],
+            ["Un", "avis", "de", "plus."],
+          ]}
+          className="mx-auto max-w-[900px] text-[52px] font-bold leading-[1.02] tracking-[-0.045em] text-[#1E2622] sm:text-[96px]"
+        />
+        <Apparition delai={450}>
+          <p className="mx-auto mt-7 max-w-[620px] text-lg leading-relaxed text-[#4A524C] sm:text-[21px]">
+            Tayvia envoie à vos clientes une demande d’avis à votre nom, et garde les critiques entre vous et elles.
+          </p>
+        </Apparition>
+        <Apparition delai={600}>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/inscription"
+              className="bouton rounded-full bg-[#1F5C46] px-7 py-4 text-[17px] font-semibold text-white"
+            >
+              Essayer 7 jours gratuits
+            </Link>
+            <a href="#etapes" className="group rounded-full px-7 py-4 text-[17px] font-semibold text-[#1F5C46]">
+              Voir comment ça marche{" "}
+              <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">›</span>
+            </a>
+          </div>
+          <p className="mt-4 text-sm text-[#6B736D]">Sans carte bancaire · sans engagement</p>
+        </Apparition>
+      </div>
     </section>
   );
 }
 
-/** L'aperçu produit se redresse et grandit pendant le défilement, comme sur apple.com. */
+/** L'aperçu produit part très incliné et se redresse pendant le défilement, comme sur apple.com. */
 function Apercu() {
-  const [ref, p] = useProgression<HTMLDivElement>(0.2);
+  const [ref, p] = useProgression<HTMLDivElement>(0.12);
   const [refBarres, barresVisibles] = useVisible<HTMLDivElement>(0.4);
-  const inclinaison = (1 - p) * 22;
-  const echelle = 0.86 + p * 0.14;
+  const e = 1 - Math.pow(1 - p, 2); // ralentit en fin de course
+  const inclinaison = (1 - e) * 48;
+  const echelle = 0.7 + e * 0.3;
 
   return (
-    <section className="mx-auto max-w-[1120px] px-6 pb-28 pt-10 [perspective:1600px]">
+    <section className="mx-auto max-w-[1120px] px-6 pb-32 pt-4 [perspective:1400px]">
       <div
         ref={ref}
-        className="rounded-[36px] bg-[#DCE8DF] px-5 py-12 will-change-transform sm:px-7 sm:py-14"
+        className="rounded-[36px] bg-[#DCE8DF] px-5 py-12 shadow-[0_40px_80px_rgba(30,38,34,0.12)] will-change-transform sm:px-7 sm:py-14"
         style={{
           transform: `rotateX(${inclinaison}deg) scale(${echelle})`,
-          transformOrigin: "50% 0%",
+          transformOrigin: "50% 100%",
+          opacity: 0.35 + e * 0.65,
         }}
       >
         <div className="flex flex-wrap items-end justify-center gap-7">
           <div
-            className="flottant w-full max-w-[300px] rounded-[28px] bg-white px-6 py-7 text-left shadow-[0_24px_48px_rgba(30,38,34,0.12)]"
-            style={{ transform: `translateY(${(1 - p) * 60}px)` }}
+            className="w-full max-w-[300px]"
+            style={{ transform: `translateY(${(1 - e) * 140}px) rotate(${(1 - e) * -8}deg)` }}
           >
-            <p className="text-[13px] font-semibold text-[#1F5C46]">Studio Élégance</p>
-            <p className="mt-3.5 text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-[#1E2622]">
-              Merci pour votre visite, Camille.
-            </p>
-            <p className="mt-2.5 text-sm leading-normal text-[#4A524C]">Cela ne prend que quelques secondes.</p>
-            <div className="mt-5 rounded-[14px] bg-[#1F5C46] py-3.5 text-center text-sm font-semibold text-white">
-              Donner mon avis
-            </div>
-            <div className="mt-2 rounded-[14px] bg-[#F1F3EE] py-3 text-center text-sm text-[#4A524C]">
-              Écrire au salon en privé
+            <div className="flottant rounded-[28px] bg-white px-6 py-7 text-left shadow-[0_24px_48px_rgba(30,38,34,0.16)]">
+              <p className="text-[13px] font-semibold text-[#1F5C46]">Studio Élégance</p>
+              <p className="mt-3.5 text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-[#1E2622]">
+                Merci pour votre visite, Camille.
+              </p>
+              <p className="mt-2.5 text-sm leading-normal text-[#4A524C]">Cela ne prend que quelques secondes.</p>
+              <div className="mt-5 rounded-[14px] bg-[#1F5C46] py-3.5 text-center text-sm font-semibold text-white">
+                Donner mon avis
+              </div>
+              <div className="mt-2 rounded-[14px] bg-[#F1F3EE] py-3 text-center text-sm text-[#4A524C]">
+                Écrire au salon en privé
+              </div>
             </div>
           </div>
 
           <div
             className="min-w-0 flex-[1_1_440px] rounded-[28px] bg-[#36403B] p-7 text-left text-[#FBFBF8]"
-            style={{ transform: `translateY(${(1 - p) * 30}px)` }}
+            style={{ transform: `translateY(${(1 - e) * 70}px)` }}
           >
             <p className="text-[13px] text-[#C3CBC5]">Exemple de tableau de bord · 30 derniers jours</p>
             <div className="mt-4 grid grid-cols-3 gap-3">
@@ -200,7 +216,7 @@ function Apercu() {
                 <div
                   key={i}
                   className="flex-1 rounded-md bg-[#8FC4A6] transition-[height] duration-700 ease-out"
-                  style={{ height: barresVisibles ? `${h}%` : "4%", transitionDelay: `${i * 70}ms` }}
+                  style={{ height: barresVisibles ? `${h}%` : "4%", transitionDelay: `${i * 80}ms` }}
                 />
               ))}
             </div>
@@ -211,24 +227,91 @@ function Apercu() {
   );
 }
 
+/** Scène collante : le texte de gauche change d'étape, l'écran de droite suit. */
 function Etapes() {
+  const [ref, p] = useProgressionCollante<HTMLElement>();
+  const active = Math.min(ETAPES.length - 1, Math.floor(p * ETAPES.length));
+
   return (
-    <section id="etapes" className="mx-auto max-w-[1120px] scroll-mt-20 px-6 pb-28">
-      <Apparition>
-        <h2 className="mb-12 text-center text-[40px] font-bold tracking-[-0.04em] text-[#1E2622] sm:text-[56px]">
-          Simple comme un clic.
-        </h2>
-      </Apparition>
-      <div className="grid gap-5 md:grid-cols-3">
-        {ETAPES.map((e, i) => (
-          <Apparition key={e.titre} delai={i * 140}>
-            <div className="carte h-full rounded-[28px] border border-[#E6E8E2] bg-white p-8">
-              <p className="text-sm font-semibold text-[#1F5C46]">Étape {i + 1}</p>
-              <h3 className="mb-2 mt-3 text-[26px] font-bold tracking-[-0.02em] text-[#1E2622]">{e.titre}</h3>
-              <p className="text-base leading-relaxed text-[#4A524C]">{e.texte}</p>
+    <section id="etapes" ref={ref} className="relative h-[300vh] scroll-mt-0">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-6 md:grid-cols-2">
+          <div>
+            <p className="text-sm font-semibold text-[#1F5C46]">Simple comme un clic</p>
+            <div className="relative mt-4 h-[300px] sm:h-[260px]">
+              {ETAPES.map((e, i) => (
+                <div
+                  key={e.titre}
+                  className="absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{
+                    opacity: i === active ? 1 : 0,
+                    transform: `translateY(${(i - active) * 40}px)`,
+                  }}
+                  aria-hidden={i !== active}
+                >
+                  <p className="text-[96px] font-bold leading-none tracking-[-0.05em] text-[#DCE8DF]">0{i + 1}</p>
+                  <h2 className="mt-2 text-[40px] font-bold leading-[1.05] tracking-[-0.04em] text-[#1E2622] sm:text-[52px]">
+                    {e.titre}
+                  </h2>
+                  <p className="mt-4 max-w-[440px] text-lg leading-relaxed text-[#4A524C]">{e.texte}</p>
+                </div>
+              ))}
             </div>
-          </Apparition>
-        ))}
+            <div className="mt-8 flex gap-2" aria-hidden="true">
+              {ETAPES.map((e, i) => (
+                <span
+                  key={e.titre}
+                  className="h-1.5 rounded-full bg-[#1F5C46] transition-all duration-500"
+                  style={{ width: i === active ? 48 : 12, opacity: i === active ? 1 : 0.25 }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="relative hidden h-[440px] md:block" aria-hidden="true">
+            {/* Étape 1 : un fichier qui tombe dans la zone d'import */}
+            <div className="scene" style={{ opacity: active === 0 ? 1 : 0, transform: `scale(${active === 0 ? 1 : 0.92})` }}>
+              <div className="flex h-full flex-col items-center justify-center gap-6 rounded-[32px] border-2 border-dashed border-[#A3C6B0] bg-white">
+                <div className="fichier rounded-2xl bg-[#DCE8DF] px-6 py-4 font-semibold text-[#1F5C46]">rendez-vous.csv</div>
+                <p className="text-[#4A524C]">14 clientes reconnues</p>
+              </div>
+            </div>
+            {/* Étape 2 : les e-mails qui partent */}
+            <div className="scene" style={{ opacity: active === 1 ? 1 : 0, transform: `scale(${active === 1 ? 1 : 0.92})` }}>
+              <div className="flex h-full flex-col justify-center gap-3 rounded-[32px] bg-[#36403B] p-8">
+                {["Camille", "Inès", "Sarah", "Maëva"].map((n, i) => (
+                  <div
+                    key={n}
+                    className="flex items-center justify-between rounded-2xl bg-[#434E48] px-5 py-4 text-[#FBFBF8] transition-all duration-700"
+                    style={{
+                      transform: active === 1 ? "none" : "translateX(60px)",
+                      opacity: active === 1 ? 1 : 0,
+                      transitionDelay: `${active === 1 ? i * 150 : 0}ms`,
+                    }}
+                  >
+                    <span>{n}</span>
+                    <span className="rounded-full bg-[#8FC4A6] px-3 py-1 text-sm font-semibold text-[#1E2622]">Envoyé ✓</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Étape 3 : le graphique qui monte */}
+            <div className="scene" style={{ opacity: active === 2 ? 1 : 0, transform: `scale(${active === 2 ? 1 : 0.92})` }}>
+              <div className="flex h-full flex-col rounded-[32px] bg-[#DCE8DF] p-8">
+                <p className="font-semibold text-[#1F5C46]">Clics vers Google</p>
+                <div className="mt-auto flex h-[280px] items-end gap-2">
+                  {BARRES.map((h, i) => (
+                    <div
+                      key={i}
+                      className="flex-1 rounded-lg bg-[#1F5C46] transition-[height] duration-700 ease-out"
+                      style={{ height: active === 2 ? `${h}%` : "3%", transitionDelay: `${i * 60}ms` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -289,8 +372,8 @@ function Offres() {
           const vedette = cle === "pro";
           return (
             <Apparition key={cle} delai={i * 120}>
-              <div
-                className={`carte flex h-full flex-col rounded-[28px] p-8 sm:p-9 ${
+              <Carte3D
+                className={`flex h-full flex-col rounded-[28px] p-8 shadow-[0_20px_40px_rgba(30,38,34,0.06)] sm:p-9 ${
                   vedette ? "bg-[#1F5C46] text-white" : "border border-[#E6E8E2] bg-white text-[#1E2622]"
                 }`}
               >
@@ -327,7 +410,7 @@ function Offres() {
                 >
                   {chargement === cle ? "Redirection…" : "Démarrer l’essai"}
                 </button>
-              </div>
+              </Carte3D>
             </Apparition>
           );
         })}

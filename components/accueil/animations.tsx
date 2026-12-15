@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type ElementType,
+  type MouseEvent as SourisEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -198,4 +199,59 @@ export function Compteur({ valeur, duree = 1400 }: { valeur: number; duree?: num
   }, [visible, valeur, duree]);
 
   return <span ref={ref}>{n}</span>;
+}
+
+/** Position de défilement de la page (en px), mise à jour à chaque image. */
+export function useDefilement(): number {
+  const [y, setY] = useState(0);
+  useEffect(() => {
+    if (mouvementReduit()) return;
+    let frame = 0;
+    const maj = () => {
+      frame = 0;
+      setY(window.scrollY);
+    };
+    const surDefilement = () => {
+      if (!frame) frame = requestAnimationFrame(maj);
+    };
+    surDefilement();
+    window.addEventListener("scroll", surDefilement, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", surDefilement);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return y;
+}
+
+/** Carte qui pivote en 3D en suivant la souris. */
+export function Carte3D({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [rot, setRot] = useState({ x: 0, y: 0, actif: false });
+
+  function bouger(e: SourisEvent<HTMLDivElement>) {
+    if (mouvementReduit() || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    setRot({ x: -py * 10, y: px * 12, actif: true });
+  }
+
+  return (
+    <div className="h-full [perspective:1000px]">
+      <div
+        ref={ref}
+        onMouseMove={bouger}
+        onMouseLeave={() => setRot({ x: 0, y: 0, actif: false })}
+        className={className}
+        style={{
+          transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg) translateZ(${rot.actif ? 20 : 0}px)`,
+          transition: rot.actif ? "transform 0.08s linear" : "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+          transformStyle: "preserve-3d",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
